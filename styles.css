@@ -551,12 +551,19 @@ h2 {
   /* "theme" is the last key, at the right edge, as on stonefoldapp.com. Here the row is longer than the
      screen, so that key stays put at the edge, in sight, and the others slide under it. Its shadows are
      the bar's own colour: they hide what passes behind it, out to the edge of the screen. */
-  .keys-in { scroll-padding-right: 90px; }
   .keys button[data-cmd="theme"] {
     position: sticky;
     right: 0;
     background: linear-gradient(var(--chip), var(--chip)), var(--bg);
     box-shadow: -4px 0 4px 2px var(--bg), 14px 0 0 6px var(--bg);
+  }
+  /* The strip between that key and the edge of the screen is the key's too, so a tap there can't reach
+     a key that is hidden behind it. */
+  .keys button[data-cmd="theme"]::after {
+    content: "";
+    position: absolute;
+    inset: -8px auto -8px calc(100% + 1px);
+    width: 18px;
   }
 }
 

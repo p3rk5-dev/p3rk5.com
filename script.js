@@ -2035,6 +2035,17 @@
          where it would throw the keyboard up at every touch. */
       if (finePointer.matches) input.focus({ preventScroll: true });
     });
+    /* On a narrow screen the keys slide under the theme key, which stays put. One reached from the
+       keyboard slides into full view, clear of that key and of the screen's left edge. (Not one that
+       is clicked: it would move from under the pointer before the click was done.) */
+    if (keys) keys.addEventListener('focusin', (e) => {
+      const key = e.target, last = $('[data-cmd="theme"]', keys), row = key.parentElement;
+      if (key === last || !key.matches(':focus-visible')) return;
+      const box = key.getBoundingClientRect();
+      const over = box.right + 8 - last.getBoundingClientRect().left, under = 18 - box.left;
+      if (over > 0) row.scrollLeft += over;
+      else if (under > 0) row.scrollLeft -= under;
+    });
     /* Start typing anywhere and it goes to the prompt. */
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
