@@ -9,6 +9,12 @@
   --muted: #9ba5b5;
   --accent: #6d9bff;
   --accent-2: #4ee1c1;
+  /* One colour for each app, from Stonefold's own set (see .app--stonefold). In the light look
+     three of them are a step deeper than Stonefold's, so small words read at 4.5 to 1 or more. */
+  --stonefold: #6d9bff;
+  --otto: #4ee1c1;
+  --books: #f0a35e;
+  --sip: #5cc8f0;
   --accent-ink: #07101f;
   --err: #ff9086;
   --chip: rgba(255, 255, 255, .045);
@@ -20,8 +26,6 @@
   --ripple-2: 78, 225, 193;
   /* How strongly the koi show (see #koi). */
   --koi: .26;
-  /* How strongly the night city shows (see #city). It is only ever seen in the dark look. */
-  --city: 1;
   /* How strongly the ice or the lily pads show (see #cover). Only ever seen in the light look. */
   --cover: 1;
   --logo-prompt: #5c6b82;
@@ -44,6 +48,10 @@
     --muted: #556070;
     --accent: #2c5bdc;
     --accent-2: #0a8f79;
+    --stonefold: #2c5bdc;
+    --otto: #087261;
+    --books: #9a520c;
+    --sip: #096c8f;
     --accent-ink: #ffffff;
     --err: #b93a2c;
     --chip: rgba(12, 22, 44, .04);
@@ -68,6 +76,10 @@
   --muted: #556070;
   --accent: #2c5bdc;
   --accent-2: #0a8f79;
+  --stonefold: #2c5bdc;
+  --otto: #087261;
+  --books: #9a520c;
+  --sip: #096c8f;
   --accent-ink: #ffffff;
   --err: #b93a2c;
   --chip: rgba(12, 22, 44, .04);
@@ -139,21 +151,6 @@ body::before {
   transform: translateZ(0);
 }
 #koi.in { opacity: var(--koi); }
-
-/* The night city (script.js makes this layer when a visitor types night, and draws on it). It lies
-   under the dots and the words, takes no clicks, and stands on the bottom edge of the window at
-   the size script.js drew it for. It fades in when night comes and out when it goes. */
-#city {
-  position: fixed;
-  left: 0;
-  bottom: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .9s ease;
-  transform: translateZ(0);
-}
-#city.in { opacity: var(--city); }
 
 /* Ice or lily pads on the pond (script.js makes this layer when a visitor types ice or lily, and
    draws on it). It lies over the koi and under the words, takes no clicks, and is given its size
@@ -364,7 +361,16 @@ html.js #shelf { display: none; }
   grid-template-columns: 13ch minmax(0, 1fr);
   column-gap: 2ch;
 }
-.row a { justify-self: start; }
+.row a { justify-self: start; color: var(--hue, var(--muted)); }
+.row a:hover { color: var(--hue, var(--text)); }
+
+/* One colour for each app: its name in a list, and the dot and the links in its own section.
+   Every other name in a list stays quiet beside them. */
+.row a[data-cmd="stonefold"], .app--stonefold { --hue: var(--stonefold); }
+.row a[data-cmd="otto"], .app--otto { --hue: var(--otto); }
+.row a[data-cmd="books"], .app--books { --hue: var(--books); }
+.row a[data-cmd="sip"], .app--sip { --hue: var(--sip); }
+.app a { color: var(--hue); }
 .hint { margin-top: 12px; color: var(--muted); font-size: 13.5px; }
 
 .line { overflow-wrap: anywhere; }
@@ -395,7 +401,7 @@ h2 {
   border-radius: 17px;
   box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
 }
-/* Both icons are coloured as the apps' own are: a dark square in dark mode, a light one in light
+/* The icons are coloured as the apps' own are: a dark square in dark mode, a light one in light
    mode, and a mark that runs from this site's blue to its green. */
 .icon-tile-a { stop-color: var(--icon-tile-a); }
 .icon-tile-b { stop-color: var(--icon-tile-b); }
@@ -414,7 +420,7 @@ h2 {
   white-space: nowrap;
   vertical-align: .12em;
 }
-.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
 
 .facts { margin-top: 14px; }
 .facts > div {
@@ -538,10 +544,16 @@ h2 {
   .keys-in { width: 100%; padding-inline: 18px; }
   .keys-gap { display: none; }
   .keys button { min-height: 36px; }
-  /* "theme" is the last key on a wide screen, where it sits at the right edge as on stonefoldapp.com. Here it
-     stays right after the places, so it is still in sight before the row is slid. */
-  .keys button.quiet { order: 2; }
-  .keys button[data-cmd="theme"] { order: 1; }
+  /* "theme" is the last key, at the right edge, as on stonefoldapp.com. Here the row is longer than the
+     screen, so that key stays put at the edge, in sight, and the others slide under it. Its shadows are
+     the bar's own colour: they hide what passes behind it, out to the edge of the screen. */
+  .keys-in { scroll-padding-right: 90px; }
+  .keys button[data-cmd="theme"] {
+    position: sticky;
+    right: 0;
+    background: linear-gradient(var(--chip), var(--chip)), var(--bg);
+    box-shadow: -2px 0 0 6px var(--bg), 14px 0 0 6px var(--bg);
+  }
   .foot { padding-top: 44px; }
 }
 
@@ -570,6 +582,6 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .printed, .pulse, .cursor.blink { animation: none; }
-  .lg-prompt, #koi, #city { transition: none; }
+  .lg-prompt, #koi { transition: none; }
   .prompt:hover .lg-prompt, .prompt:focus-within .lg-prompt { translate: none; }
 }
