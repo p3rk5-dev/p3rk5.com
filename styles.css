@@ -544,6 +544,10 @@ h2 {
   .keys-in { width: 100%; padding-inline: 18px; }
   .keys-gap { display: none; }
   .keys button { min-height: 36px; }
+  .foot { padding-top: 44px; }
+}
+/* A little wider than the rest: this is where all the keys stop fitting. */
+@media (max-width: 740px) {
   /* "theme" is the last key, at the right edge, as on stonefoldapp.com. Here the row is longer than the
      screen, so that key stays put at the edge, in sight, and the others slide under it. Its shadows are
      the bar's own colour: they hide what passes behind it, out to the edge of the screen. */
@@ -552,9 +556,8 @@ h2 {
     position: sticky;
     right: 0;
     background: linear-gradient(var(--chip), var(--chip)), var(--bg);
-    box-shadow: -2px 0 0 6px var(--bg), 14px 0 0 6px var(--bg);
+    box-shadow: -8px 0 8px 4px var(--bg), 14px 0 0 6px var(--bg);
   }
-  .foot { padding-top: 44px; }
 }
 
 /* ───────── Fingers ─────────
