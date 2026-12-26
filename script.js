@@ -1714,16 +1714,22 @@
   /* ── The terminal ───────────────────────────────────────────────
      The whole page. A place's name is the id of its section in "shelf" in index.html: typing or
      tapping the name prints a copy of that section under the prompt.
-     To add a place: a line here, a command below, a row in the list and a section in "shelf" in
-     index.html, and a button in "keys". */
+     To add a place: a line here, a row in the list and a section in "shelf" in index.html, and a
+     button in "keys". */
   const PLACES = [
     ['stonefold', 'budget, planner, calendar, reminders, notes'],
     ['otto', 'Mac window layouts'],
-    ['books', 'your own book catalog'],
-    ['sip', 'water reminders'],
-    ['code', 'Otto\'s source'],
+    ['books', 'The Books I Keep, your own book catalog'],
+    ['sip', 'Time to Sip, water reminders'],
     ['privacy', 'what this site keeps'],
   ];
+  /* Other words that open a place: an app's full name, and the names Otto's code goes by. */
+  const ALSO = new Map([
+    ['the books i keep', 'books'],
+    ['time to sip', 'sip'],
+    ['code', 'otto'],
+    ['git', 'otto'],
+  ]);
   const EXTRAS = [
     ['ls', 'every place on this site'],
     ['theme', 'flip light and dark'],
@@ -1737,7 +1743,7 @@
     if (!log || !form || !input) return;
     const typed = $('.typed', form), typedA = $('#typed-a'), typedB = $('#typed-b'), cursor = $('#cursor');
     const shelf = new Map($$('[data-place]').map((s) => [s.id, s]));
-    const names = [...PLACES, ...EXTRAS].map(([name]) => name).concat('help', 'whoami');
+    const names = [...PLACES, ...EXTRAS].map(([name]) => name).concat('help', 'whoami', ...ALSO.keys());
     const past = [];
     let at = 0, entry = null, shown = '', tapping = false;
 
@@ -1761,24 +1767,31 @@
     }
     const say = (text, cls) => entry.appendChild(el('p', 'line' + (cls ? ' ' + cls : ''), text));
     /* A name that can be tapped, and what it is. */
-    function row(name, note, slash) {
+    function row(name, note) {
       const line = el('div', 'row');
-      const a = el('a', '', name + (slash ? '/' : ''));
+      const a = el('a', '', name);
       a.href = '#' + name;
       a.dataset.cmd = name;
       line.append(a, el('span', 'dim', note));
       return entry.appendChild(line);
     }
-    /* Print a place: a copy of its section, without the command line written above it there. */
+    /* Print a place: a copy of its section, without the command line written above it there, and
+       without ids, which belong to the one in "shelf". */
     function print(name) {
       const box = el('div', 'printout');
       Array.from(shelf.get(name).cloneNode(true).children).forEach((child) => {
         if (!child.classList.contains('cmdline')) box.appendChild(child);
       });
+      $$('[id]', box).forEach((n) => n.removeAttribute('id'));
       entry.appendChild(box);
       shown = name;
     }
     const tidy = (name) => (name || '').replace(/^\.?\//, '').replace(/\/$/, '');
+    /* The place that some words name, or nothing. Hyphens may stand for the spaces in a full name. */
+    function placeCalled(words) {
+      const name = tidy(words.trim().toLowerCase()).replace(/[\s-]+/g, ' ');
+      return shelf.has(name) ? name : ALSO.get(name) || '';
+    }
     function wipe() {
       log.textContent = '';
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1814,7 +1827,12 @@
         PLACES.forEach(([name, note]) => row(name, note));
         EXTRAS.forEach(([name, note]) => row(name, note));
       },
-      ls() { PLACES.forEach(([name, note]) => row(name, note, true)); },
+      /* The same list as at the top of the page. */
+      ls() {
+        const list = el('div', 'ls');
+        $$('#places > .row').forEach((line) => list.appendChild(line.cloneNode(true)));
+        entry.appendChild(list);
+      },
       whoami() {
         const top = $('#top');
         const line = el('p', 'headline');
@@ -1826,23 +1844,16 @@
         say('visitor');
         say('No cookies and no analytics here, so that is all this site knows.', 'dim');
       },
-      stonefold() { print('stonefold'); },
-      otto() { print('otto'); },
-      books() { print('books'); },
-      sip() { print('sip'); },
-      code() { print('code'); },
-      privacy() { print('privacy'); },
       projects() { ['stonefold', 'otto', 'books', 'sip'].forEach(print); shown = 'projects'; },
-      git() { commands.code(); },
-      open(name) {
-        const place = tidy(name);
-        if (shelf.has(place)) commands[place]();
-        else if (!place || place === '~') return commands.home();
-        else say('no such place: ' + place + '. Try ls.', 'err');
+      open(...words) {
+        const said = tidy(words.join(' ')), place = placeCalled(said);
+        if (place) print(place);
+        else if (!said || said === '~') return commands.home();
+        else say('no such place: ' + said + '. Try ls.', 'err');
         return undefined;
       },
-      cd(name) { return commands.open(name); },
-      cat(name) { return commands.open(name || '?'); },
+      cd(...words) { return commands.open(...words); },
+      cat(...words) { return commands.open(...(words.length ? words : ['?'])); },
       theme() {
         setTheme(currentTheme() === 'light' ? 'dark' : 'light');
         say('theme: ' + lookName(), 'ok');
@@ -1923,9 +1934,10 @@
       shown = '';
 
       const [first, ...rest] = text.toLowerCase().split(/\s+/);
-      const name = tidy(first);
+      const name = tidy(first), place = placeCalled(text) || placeCalled(first);
       let wiped = false;
-      if (Object.prototype.hasOwnProperty.call(commands, name)) wiped = commands[name](...rest) === 'wiped';
+      if (place) print(place);
+      else if (Object.prototype.hasOwnProperty.call(commands, name)) wiped = commands[name](...rest) === 'wiped';
       else {
         say('command not found: ' + first, 'err');
         say('Type help, or tap a name below.', 'dim');
@@ -2058,7 +2070,7 @@
     const asked = () => {
       let name = '';
       try { name = tidy(decodeURIComponent(location.hash.slice(1))).toLowerCase(); } catch (err) { name = ''; }
-      return shelf.has(name) || name === 'projects' ? name : '';
+      return placeCalled(name) || (name === 'projects' ? name : '');
     };
     window.addEventListener('hashchange', () => { if (asked()) run(asked()); });
     if (asked()) run(asked(), true);
