@@ -23,7 +23,7 @@ PAGE_FILES = ("index.html", "styles.css", "script.js", "early.js")
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; "
           "img-src 'self' data:; base-uri 'none'; form-action 'none'")
 
-# Stonefold's own site is this page too, opened at Stonefold (see "Crossing" in script.js). Its Home is made from the
+# Stonefold's own site is this page too, with Stonefold printed (see "Crossing" in script.js). Its Home is made from the
 # files here, by site_there below, and from nothing else: both scripts letter for letter, and the page and the
 # stylesheet with the changes listed there. Only the lines that say what the page is to a search engine or a link
 # preview (its title, description, previews and own address) are that site's own, and are left as they are there.
@@ -185,12 +185,10 @@ def site_there(home):
     if not own:
         return None
     p = re.sub(r"[ \t]*<!--.*?-->\n?", "", page, flags=re.S)          # that site's pages carry no comments
-    # There the page is Stonefold's: it opens with Stonefold printed, and the first lines and the list wait unseen
-    # until they are asked for. So its headline is the page's first heading, and the one in those lines is not.
+    # There the page is Stonefold's, so for a search engine its headline is the page's main heading, and the one in the
+    # first lines comes second. They look as they do here.
     p = p.replace("<h2>Your budget app", "<h1>Your budget app").replace('<span class="caret">.</span></h2>', '<span class="caret">.</span></h1>')
     p = re.sub(r'<h1 class="headline"(.*?)</h1>', r'<h2 class="headline"\1</h2>', p, flags=re.S)
-    p = p.replace('<div id="intro">', '<div id="intro" hidden>')
-    p = p.replace('href="#places">Skip to the list of places<', 'href="#screen">Skip to the page<')
     p = p.replace('<html lang="en">', '<html lang="en" data-guest>', 1)            # the mark both scripts go by
     p = p.replace(STONEFOLD_PICTURES, "/pictures/")                 # the pictures are that site's own
     p = re.sub(re.escape(STONEFOLD) + r'(guide|privacy|support)/" rel="noopener noreferrer"', r'/\1/"', p)     # and so are these pages
