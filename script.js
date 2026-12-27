@@ -901,6 +901,10 @@
   function scramble(el, ms = 800) {
     if (lessMotion.matches || el.dataset.busy) return;
     const final = el.dataset.text || (el.dataset.text = el.textContent);
+    /* The word in Stonefold's headline keeps its own letters, as on its own site: the characters
+       are drawn over it by styles.css (.hl), from what is put in "shown". */
+    const over = el.classList.contains('hl');
+    const put = (text) => { if (over) el.dataset.shown = text; else el.textContent = text; };
     el.dataset.busy = '1';
     const t0 = performance.now();
     const step = (now) => {
@@ -911,14 +915,17 @@
         const c = final[i];
         out += i < shown || c === ' ' ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0];
       }
-      el.textContent = out;
+      put(out);
       if (p < 1) requestAnimationFrame(step);
-      else { el.textContent = final; delete el.dataset.busy; }
+      else { put(final); delete el.dataset.busy; }
     };
-    requestAnimationFrame(step);
+    /* The first characters are in place before the word is painted. */
+    step(t0);
   }
   function decodes(el) {
-    $$('[data-scramble]', el).forEach((n) => {
+    /* Not the places that wait unseen in "shelf": a copy printed from one that was still
+       unscrambling would stay scrambled. */
+    $$('[data-scramble], .sf .hl', el).filter((n) => !n.closest('#shelf')).forEach((n) => {
       scramble(n, 1100);
       n.addEventListener('pointerenter', () => scramble(n, 600));
     });
@@ -1776,15 +1783,40 @@
       return entry.appendChild(line);
     }
     /* Print a place: a copy of its section, without the command line written above it there, and
-       without ids, which belong to the one in "shelf". */
+       without ids, which belong to the one in "shelf". A picture keeps its id as its name, for
+       the key that shows it (see pick). A place marked wide takes the whole column. */
     function print(name) {
-      const box = el('div', 'printout');
-      Array.from(shelf.get(name).cloneNode(true).children).forEach((child) => {
+      const from = shelf.get(name), box = el('div', 'printout');
+      Array.from(from.cloneNode(true).children).forEach((child) => {
         if (!child.classList.contains('cmdline')) box.appendChild(child);
       });
-      $$('[id]', box).forEach((n) => n.removeAttribute('id'));
+      $$('[id]', box).forEach((n) => {
+        if (n.matches('.win .card')) n.dataset.pic = n.id;
+        n.removeAttribute('id');
+      });
+      if (from.classList.contains('wide')) entry.classList.add('wide');
       entry.appendChild(box);
+      decodes(box);
       shown = name;
+    }
+    /* Stonefold's pictures: a key under them shows its picture in place, marks itself, and gives
+       the line over the picture its name. On Stonefold's own site the address does this; here
+       the address stays as it is. "mac" and "iphone" show the first picture of their set. */
+    function pick(key) {
+      const win = key.closest('.win'), id = key.getAttribute('href').slice(1);
+      const card = $$('.card', win).find((c) => c.dataset.pic === id);
+      if (!card) return;
+      $$('.on', win).forEach((n) => { n.classList.remove('on'); n.removeAttribute('aria-current'); });
+      card.classList.add('on');
+      const own = $$('.set a', win).find((a) => a.getAttribute('href') === '#' + id);
+      if (own) {
+        own.classList.add('on');
+        own.setAttribute('aria-current', 'true');
+        $('.win-title', win).dataset.name = own.textContent;
+      }
+      /* If the top of the pictures is out of sight, bring it back, so the picture can be seen. */
+      const top = win.getBoundingClientRect().top;
+      if (top < 0) scroll(top + window.scrollY - pad);
     }
     const tidy = (name) => (name || '').replace(/^\.?\//, '').replace(/\/$/, '');
     /* The place that some words name, or nothing. Hyphens may stand for the spaces in a full name. */
@@ -2032,6 +2064,12 @@
     document.addEventListener('click', (e) => {
       const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
+      const key = target.closest('.sf .chips a');
+      if (key) {
+        e.preventDefault();
+        pick(key);
+        return;
+      }
       const named = target.closest('[data-cmd]');
       if (named) {
         e.preventDefault();
@@ -2073,7 +2111,17 @@
       return placeCalled(name) || (name === 'projects' ? name : '');
     };
     window.addEventListener('hashchange', () => { if (asked()) run(asked()); });
-    if (asked()) run(asked(), true);
+    if (asked()) {
+      run(asked(), true);
+      /* Safari can run this script before the stylesheet has arrived, so the place was just put
+         in sight by measures that were not yet true (a long place ended up scrolled past its own
+         words). Once the page has loaded, put it in sight again, unless the visitor has run
+         something else by then. */
+      const arrived = entry;
+      if (document.readyState !== 'complete') {
+        window.addEventListener('load', () => { if (entry === arrived) show(arrived, true); }, { once: true });
+      }
+    }
     sync();
   }
 
