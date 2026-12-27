@@ -1,5 +1,6 @@
 /* p3rk5 · the moving parts.
-   Nothing here saves anything, sends anything, or asks another site for anything. */
+   Nothing here saves anything, sends anything to a server, or loads anything from another site.
+   The same file runs on stonefoldapp.com (see Crossing). */
 (() => {
   'use strict';
 
@@ -31,6 +32,112 @@
     root.dataset.theme = name;
     paintTheme();
   }
+
+  /* ── Crossing ───────────────────────────────────────────────────
+     Choosing Stonefold here really goes to stonefoldapp.com, and choosing anything else there really
+     comes back, while the page looks as if nothing happened. Both sites serve this same page (the
+     copy there is /p3rk5/, marked data-guest). All the page shows is packed in the link's # part,
+     which a browser never sends to a server, and the page over there draws itself from that.
+
+     To turn it all off, put false here: Stonefold then shows in place, on p3rk5.com.
+
+     Anyone can write a link, so nothing in the state is ever shown as it came. It holds command
+     words and lines this script already knows, and numbers. Each is checked (see read), and a state
+     that isn't right in every part is thrown away whole. Words of the visitor's own stay behind: an
+     entry made of them reads "…" on the other side. */
+  const CROSS = true;
+  const crossing = (() => {
+    const SITES = ['https://p3rk5.com', 'https://stonefoldapp.com'];
+    const side = root.hasAttribute('data-guest') ? 1 : 0;
+    const on = CROSS && location.origin === SITES[side];
+    const LONGEST = 40000;
+
+    const encode = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const decode = (code) => new TextDecoder().decode(
+      Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+
+    /* What the last page handed over (early.js took it out of the address), checked in every part
+       and copied piece by piece. Null if there is nothing, or if anything in it is not as it should be. */
+    function read() {
+      const code = window.crossed;
+      delete window.crossed;
+      if (typeof code !== 'string' || code.length > LONGEST) return null;
+      const no = () => { throw new Error('not a state this page made'); };
+      const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : no());
+      const list = (v, most, least = 0) => (Array.isArray(v) && v.length <= most && v.length >= least ? v : no());
+      const nums = (v, most, least, lo, hi) => list(v, most, least).map((n) => num(n, lo, hi));
+      const words = (v) => (typeof v === 'string' && known(v) ? v : no());
+      const FAR = 20000, LONG = 1e6;
+      const part = (v) => {
+        const [kind, name, picture] = list(v, 3, 1);
+        if (kind === 'help' || kind === 'ls' || kind === 'whoami') return [kind];
+        if (kind === 'say' && Object.prototype.hasOwnProperty.call(SAID, name)) return [kind, name];
+        if (kind === 'print' && PLACES.some(([place]) => place === name)) {
+          return [kind, name, typeof picture === 'string' && /^picture-(mac|iphone)-\d$/.test(picture) ? picture : ''];
+        }
+        return no();
+      };
+      try {
+        const s = JSON.parse(decode(code));
+        return {
+          at: num(s.at, 0, 1e14),
+          run: words(s.run),
+          once: s.once === 1,
+          intro: s.intro === 1,
+          focus: s.focus === 1,
+          top: num(s.top, -LONG, LONG),
+          keys: num(s.keys, 0, FAR),
+          log: list(s.log, 40).map((n) => {
+            const [said, parts] = list(n, 2, 2);
+            return [said === '' ? '' : words(said), list(parts, 8).map(part)];
+          }),
+          past: list(s.past, 30).map(words),
+          beats: nums(s.beats, 100, 0, -1, 1e9),
+          ptr: nums(s.ptr, 6, 6, -FAR, FAR),
+          koi: s.koi === null ? null : {
+            time: num(s.koi.time, 0, LONG),
+            /* where it is, which way it faces, its turn and speed, its wave; then the path it swam */
+            fish: list(s.koi.fish, 3, 3).map((f) => nums(f, 96, 10, -LONG, LONG)),
+            pellets: list(s.koi.pellets, 12).map((n) => nums(n, 3, 3, -FAR, FAR)),
+            ripples: list(s.koi.ripples, 40).map((n) => nums(n, 3, 3, -FAR, FAR)),
+          },
+          cover: s.cover === null ? null
+            : [['ice', 'lily'].includes(list(s.cover, 2, 2)[0]) ? s.cover[0] : no(), num(s.cover[1], 0, LONG)],
+        };
+      } catch (err) { return null; }
+    }
+    /* How long the last page went on moving after it had packed: until the browser had this page's
+       first byte. From then on it stands still on the screen until this one is drawn, so this one
+       goes on from there. (Going on from now instead made the koi jump by as much as they had missed.) */
+    function since(at) {
+      if (lessMotion.matches) return 0;
+      const nav = performance.getEntriesByType('navigation')[0];
+      const froze = performance.timeOrigin + (nav ? nav.responseStart : 0);
+      return Math.max(0, Math.min(5, (froze - at) / 1000));
+    }
+
+    /* Whether these words lead to the other site. A place's side is Stonefold's own or this one, and
+       null is for words that leave the address as it is. With no network, everything stays here. */
+    const leads = (place) => on && place != null && (place === 'stonefold' ? 1 : 0) !== side && navigator.onLine !== false;
+    let going = false;
+    window.addEventListener('pageshow', () => { going = false; });   /* back here with the Back button */
+    /* Go there. "instead" leaves no step for the Back button. */
+    function go(state, pictures, instead) {
+      const url = SITES[1 - side] + (side ? '/' : '/p3rk5/') + '#p1=' + (root.dataset.theme || 'auto') + '=' +
+        pictures.join('.') + '=' + encode(JSON.stringify({ ...state, at: Date.now() }));
+      going = true;
+      if (instead) location.replace(url);
+      else location.assign(url);
+    }
+    /* Something else was asked for before the other site had answered: stay here after all. */
+    function stay() {
+      if (going) window.stop();
+      going = false;
+    }
+    return { side, read, since, leads, go, stay };
+  })();
+  const round = (v, k = 100) => Math.round(v * k) / k;
 
   /* ── The background ─────────────────────────────────────────────
      A field of faint dots in both looks. Nothing moves until the visitor does.
@@ -188,14 +295,22 @@
       tile.width = tile.height = size;
       const tctx = tile.getContext('2d');
       const img = tctx.createImageData(size, size);
+      /* The same specks on both sides of a crossing. */
+      let roll = 20261226;
+      const random = () => {
+        roll = (roll + 0x6D2B79F5) | 0;
+        let t = Math.imul(roll ^ (roll >>> 15), 1 | roll);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
       for (let i = 0; i < size * size; i++) {
         const o = i * 4;
-        if (Math.random() < 0.5) {            /* a speck of ice */
+        if (random() < 0.5) {            /* a speck of ice */
           img.data[o] = img.data[o + 1] = img.data[o + 2] = 255;
-          img.data[o + 3] = Math.random() * 90;
+          img.data[o + 3] = random() * 90;
         } else {                              /* a speck of shadow */
           img.data[o] = 40; img.data[o + 1] = 60; img.data[o + 2] = 100;
-          img.data[o + 3] = Math.random() * 15;
+          img.data[o + 3] = random() * 15;
         }
       }
       tctx.putImageData(img, 0, 0);
@@ -380,12 +495,19 @@
       paint();
       if (ptr.want) wake();
     }
-    function start() {
+    /* "from" is where the pointer and its light were, after a crossing. */
+    function start(from) {
       readTheme();
       makeGrain();
+      if (from && !lessMotion.matches) {
+        const [x, y, lx, ly, glow, seen] = from;
+        Object.assign(ptr, { x, y, glow: Math.max(0, Math.min(1, glow)), seen: Boolean(seen), want: seen ? 1 : 0 });
+        Object.assign(lamp, { x: lx, y: ly });
+      }
       resize();
       window.addEventListener('resize', resize);
       if (lessMotion.matches) return;
+      if (ptr.glow > 0.004) wake();
 
       /* The pointer is at this place now. If it was already on the page, it came here through
          the water, or across the glass. */
@@ -410,7 +532,8 @@
       window.addEventListener('blur', gone);
     }
 
-    return { start, repaint };
+    const pack = () => [ptr.x, ptr.y, lamp.x, lamp.y, ptr.glow, ptr.seen ? 1 : 0].map((v) => round(v, 1000));
+    return { start, repaint, pack };
   })();
 
   /* ── The koi ────────────────────────────────────────────────────
@@ -800,7 +923,34 @@
       frame = requestAnimationFrame(loop);
     }
 
-    function arrive() {
+    /* All the koi are at this moment: where, which way, how fast, and the path each has just swum. */
+    function pack() {
+      if (!here()) return null;
+      return {
+        time: round(time, 1000),
+        fish: fish.map((f) => [f.x, f.y, f.a, f.turn, f.speed, f.phase].map((v) => round(v, 1000))
+          .concat(f.trail.slice(0, 45).flatMap((q) => [round(q.x, 10), round(q.y, 10)]))),
+        pellets: pellets.map((p) => [round(p.x), round(p.y), round(p.age)]),
+        ripples: ripples.map((r) => [round(r.x), round(r.y), round(r.age)]),
+      };
+    }
+    /* Take that back, and swim on for as long as the crossing took. */
+    function unpack(from, seconds) {
+      time = from.time;
+      fish = SPECS.map((spec, i) => {
+        const [x, y, a, turn, speed, phase, ...path] = from.fish[i];
+        const f = makeFish(spec, within(x, -60, W + 60), within(y, -60, H + 60), a, STARTS[i][3]);
+        const trail = [];
+        for (let k = 0; k + 1 < path.length; k += 2) trail.push({ x: path[k], y: path[k + 1] });
+        return Object.assign(f, { turn, speed: within(speed, 0, 80), phase, trail });
+      });
+      pellets = from.pellets.map(([x, y, age]) => ({ x: within(x, shore, W - shore), y: within(y, shore, H - shore), age: Math.max(0, age) }));
+      ripples = from.ripples.map(([x, y, age]) => ({ x, y, age: Math.max(0, age) }));
+      for (let left = seconds; left > 0.001; left -= 1 / 60) tick(Math.min(left, 1 / 60));
+    }
+
+    /* "from" and "seconds" are what pack made and how long ago, after a crossing. */
+    function arrive(from, seconds) {
       if (leaving) {              /* called back while on their way out */
         clearTimeout(leaving);
         leaving = 0;
@@ -815,12 +965,15 @@
         readTheme();
         sized = '';
         fit();
-        time = Math.random() * 600;
-        fish = SPECS.map((spec, i) => {
-          const [x, y, a, seed] = STARTS[i];
-          return makeFish(spec, x * W, y * H, a, seed);
-        });
-        for (let i = 0; i < 240; i++) tick(1 / 30);   /* start mid-swim, not in three straight lines */
+        if (from) unpack(from, seconds);
+        else {
+          time = Math.random() * 600;
+          fish = SPECS.map((spec, i) => {
+            const [x, y, a, seed] = STARTS[i];
+            return makeFish(spec, x * W, y * H, a, seed);
+          });
+          for (let i = 0; i < 240; i++) tick(1 / 30);   /* start mid-swim, not in three straight lines */
+        }
         draw();
         window.addEventListener('resize', fit);
         /* The layer's own box can change with no word from the window: the stylesheet arriving
@@ -833,9 +986,11 @@
         if (document.readyState !== 'complete') window.addEventListener('load', settle, { once: true });
         document.addEventListener('visibilitychange', swim);
         lessMotion.addEventListener('change', swim);
-        void canvas.offsetWidth;    /* so they fade in from nothing */
+        if (from) canvas.style.transition = 'none';   /* they were here already: no fade */
+        else void canvas.offsetWidth;    /* so they fade in from nothing */
       }
       canvas.classList.add('in');
+      if (from) { void canvas.offsetWidth; canvas.style.transition = ''; }
       swim();
     }
     /* They fade out, and then their layer is taken away. */
@@ -893,7 +1048,7 @@
       draw();
     }
 
-    return { arrive, leave, here, landing, feed, repaint, under };
+    return { arrive, leave, here, landing, feed, repaint, under, pack };
   })();
 
   /* ── Letters that decode themselves ─────────────────────────── */
@@ -922,11 +1077,11 @@
     /* The first characters are in place before the word is painted. */
     step(t0);
   }
-  function decodes(el) {
+  function decodes(el, quiet) {
     /* Not the places that wait unseen in "shelf": a copy printed from one that was still
        unscrambling would stay scrambled. */
     $$('[data-scramble], .sf .hl', el).filter((n) => !n.closest('#shelf')).forEach((n) => {
-      scramble(n, 1100);
+      if (!quiet) scramble(n, 1100);
       n.addEventListener('pointerenter', () => scramble(n, 600));
     });
   }
@@ -1715,7 +1870,16 @@
       pond.feed(x, y);
     }
 
-    return { arrive, leave, here, repaint, tap };
+    /* Which one was asked for and where its drifting has got to, and that put back, whole. */
+    const pack = () => (wanted ? [wanted, round(clock)] : null);
+    function unpack([name, t], seconds) {
+      wanted = name;
+      if (currentTheme() !== 'light') return;
+      open(name, true);
+      clock = t + seconds;
+      if (name === 'lily') { drift(); paint(); }
+    }
+    return { arrive, leave, here, repaint, tap, pack, unpack };
   })();
 
   /* ── The terminal ───────────────────────────────────────────────
@@ -1744,8 +1908,52 @@
     ['clear', 'wipe the screen'],
     ['home', 'back to the start'],
   ];
+  /* Every other word that does something (see commands). */
+  const MORE = ['help', 'whoami', 'who', 'projects', 'open', 'cd', 'cat', 'tide', 'frost', 'ice', 'lily', 'sudo', 'exit'];
+  /* Every line a command can answer with, and its colour. "%" is where the visitor's own word goes. */
+  const SAID = {
+    visitor: ['visitor', ''],
+    knows: ['No cookies and no analytics here, so that is all this site knows.', 'dim'],
+    nowhere: ['no such place: %. Try ls.', 'err'],
+    lost: ['command not found: %', 'err'],
+    tryhelp: ['Type help, or tap a name below.', 'dim'],
+    tide: ['theme: tide', 'ok'],
+    frost: ['theme: frost', 'ok'],
+    koiOff: ['0 koi · 0 cookies', 'ok'],
+    koiCall: ['Type koi to call them back.', 'dim'],
+    koiOn: ['3 koi · 0 cookies', 'ok'],
+    koiStill: ['Holding still, as your device asks for less motion. Type koi again to send them off.', 'dim'],
+    koiFeed: ['Tap an empty spot to feed them. Type koi again to send them off.', 'dim'],
+    iceOff: ['ice melted · 0 cookies', 'ok'],
+    iceOn: ['ice on the pond · 0 cookies', 'ok'],
+    iceStill: ['Holding still, as your device asks for less motion. Type ice again to melt it.', 'dim'],
+    iceTap: ['Tap the ice to crack it. Type ice again to melt it.', 'dim'],
+    lilyOff: ['lily pads cleared · 0 cookies', 'ok'],
+    lilyOn: ['lily pads on the pond · 0 cookies', 'ok'],
+    lilyStill: ['Holding still, as your device asks for less motion. Type lily again to clear them.', 'dim'],
+    lilyTap: ['Tap the water to send a ripple. Type lily again to clear them.', 'dim'],
+    nicetry: ['Nice try.', 'err'],
+    noleaving: ['There is no leaving. Try ls.', 'dim'],
+  };
+  const tidy = (name) => (name || '').replace(/^\.?\//, '').replace(/\/$/, '');
+  /* The place that some words name, or nothing. Hyphens may stand for the spaces in a full name. */
+  function placeCalled(words) {
+    const name = tidy(words.trim().toLowerCase()).replace(/[\s-]+/g, ' ');
+    return PLACES.some(([place]) => place === name) ? name : ALSO.get(name) || '';
+  }
+  /* Whether these are words of the page's own: a place, a command, or a command and a place. Only such
+     words cross to the other site. */
+  function known(text) {
+    if (!/^[ -~]{1,60}$/.test(text)) return false;
+    const [first, ...rest] = text.toLowerCase().split(/ +/), name = tidy(first);
+    if (placeCalled(text)) return true;
+    if (!rest.length) return MORE.includes(name) || EXTRAS.some(([word]) => word === name);
+    return ['open', 'cd', 'cat'].includes(name) && Boolean(placeCalled(rest.join(' ')));
+  }
+  /* The same words if they are known, else the first of them if that is, else nothing. */
+  const plain = (text) => [text, text.split(/\s+/)[0]].find(known) || '';
 
-  function terminal() {
+  function terminal(from) {
     const intro = $('#intro'), log = $('#log'), form = $('#prompt'), input = $('#cmd'), keys = $('.keys');
     if (!log || !form || !input) return;
     const typed = $('.typed', form), typedA = $('#typed-a'), typedB = $('#typed-b'), cursor = $('#cursor');
@@ -1753,6 +1961,9 @@
     const names = [...PLACES, ...EXTRAS].map(([name]) => name).concat('help', 'whoami', ...ALSO.keys());
     const past = [];
     let at = 0, entry = null, shown = '', tapping = false;
+    let quiet = false;                  /* while the page is being redrawn after a crossing */
+    const made = new WeakMap();         /* what each printed entry is made of, to redraw it from */
+    const note = (...part) => { if (made.has(entry)) made.get(entry).parts.push(part); };
 
     const SVG = 'http://www.w3.org/2000/svg';
     const el = (tag, cls, text) => {
@@ -1772,7 +1983,12 @@
       svg.appendChild(use);
       return svg;
     }
-    const say = (text, cls) => entry.appendChild(el('p', 'line' + (cls ? ' ' + cls : ''), text));
+    /* One of the lines in SAID. */
+    const say = (name, word = '…') => {
+      note('say', name);
+      const [text, cls] = SAID[name];
+      return entry.appendChild(el('p', 'line' + (cls ? ' ' + cls : ''), text.split('%').join(word)));
+    };
     /* A name that can be tapped, and what it is. */
     function row(name, note) {
       const line = el('div', 'row');
@@ -1786,6 +2002,7 @@
        without ids, which belong to the one in "shelf". A picture keeps its id as its name, for
        the key that shows it (see pick). A place marked wide takes the whole column. */
     function print(name) {
+      note('print', name);
       const from = shelf.get(name), box = el('div', 'printout');
       Array.from(from.cloneNode(true).children).forEach((child) => {
         if (!child.classList.contains('cmdline')) box.appendChild(child);
@@ -1796,13 +2013,13 @@
       });
       if (from.classList.contains('wide')) entry.classList.add('wide');
       entry.appendChild(box);
-      decodes(box);
+      decodes(box, quiet);
       shown = name;
     }
     /* Stonefold's pictures: a key under them shows its picture in place, marks itself, and gives
        the line over the picture its name. On Stonefold's own site the address does this; here
        the address stays as it is. "mac" and "iphone" show the first picture of their set. */
-    function pick(key) {
+    function pick(key, still) {
       const win = key.closest('.win'), id = key.getAttribute('href').slice(1);
       const card = $$('.card', win).find((c) => c.dataset.pic === id);
       if (!card) return;
@@ -1816,13 +2033,7 @@
       }
       /* If the top of the pictures is out of sight, bring it back, so the picture can be seen. */
       const top = win.getBoundingClientRect().top;
-      if (top < 0) scroll(top + window.scrollY - pad);
-    }
-    const tidy = (name) => (name || '').replace(/^\.?\//, '').replace(/\/$/, '');
-    /* The place that some words name, or nothing. Hyphens may stand for the spaces in a full name. */
-    function placeCalled(words) {
-      const name = tidy(words.trim().toLowerCase()).replace(/[\s-]+/g, ' ');
-      return shelf.has(name) ? name : ALSO.get(name) || '';
+      if (top < 0 && !still) scroll(top + window.scrollY - pad);
     }
     function wipe() {
       log.textContent = '';
@@ -1833,65 +2044,62 @@
     /* Lay ice or lily pads on the pond, or take away the one that is there. They are for the
        light look only, so typed in the dark one they bring the light. */
     function onPond(name) {
-      const ice = name === 'ice';
       if (cover.here() === name) {
         cover.leave();
-        say(ice ? 'ice melted · 0 cookies' : 'lily pads cleared · 0 cookies', 'ok');
+        say(name + 'Off');
         return;
       }
       if (currentTheme() !== 'light') {
         cover.leave();            /* whichever was asked for before, this is the one wanted now */
         setTheme('light');
-        say('theme: frost', 'ok');
+        say('frost');
       }
       cover.arrive(name);
-      say(ice ? 'ice on the pond · 0 cookies' : 'lily pads on the pond · 0 cookies', 'ok');
-      if (lessMotion.matches) {
-        say('Holding still, as your device asks for less motion. Type ' + name + ' again to ' + (ice ? 'melt it.' : 'clear them.'), 'dim');
-      } else {
-        say(ice ? 'Tap the ice to crack it. Type ice again to melt it.'
-          : 'Tap the water to send a ripple. Type lily again to clear them.', 'dim');
-      }
+      say(name + 'On');
+      say(name + (lessMotion.matches ? 'Still' : 'Tap'));
     }
 
     const commands = {
       help() {
-        PLACES.forEach(([name, note]) => row(name, note));
-        EXTRAS.forEach(([name, note]) => row(name, note));
+        note('help');
+        PLACES.forEach(([name, about]) => row(name, about));
+        EXTRAS.forEach(([name, about]) => row(name, about));
       },
       /* The same list as at the top of the page. */
       ls() {
+        note('ls');
         const list = el('div', 'ls');
         $$('#places > .row').forEach((line) => list.appendChild(line.cloneNode(true)));
         entry.appendChild(list);
       },
       whoami() {
+        note('whoami');
         const top = $('#top');
         const line = el('p', 'headline');
         Array.from($('.headline', top).childNodes).forEach((n) => line.appendChild(n.cloneNode(true)));
         entry.append(line, $('.counts', top).cloneNode(true));
-        decodes(line);
+        decodes(line, quiet);
       },
       who() {
         say('visitor');
-        say('No cookies and no analytics here, so that is all this site knows.', 'dim');
+        say('knows');
       },
       projects() { ['stonefold', 'otto', 'books', 'sip'].forEach(print); shown = 'projects'; },
       open(...words) {
         const said = tidy(words.join(' ')), place = placeCalled(said);
         if (place) print(place);
         else if (!said || said === '~') return commands.home();
-        else say('no such place: ' + said + '. Try ls.', 'err');
+        else say('nowhere', said);
         return undefined;
       },
       cd(...words) { return commands.open(...words); },
       cat(...words) { return commands.open(...(words.length ? words : ['?'])); },
       theme() {
         setTheme(currentTheme() === 'light' ? 'dark' : 'light');
-        say('theme: ' + lookName(), 'ok');
+        say(lookName());
       },
-      tide() { setTheme('dark'); say('theme: tide', 'ok'); },
-      frost() { setTheme('light'); say('theme: frost', 'ok'); },
+      tide() { setTheme('dark'); say('tide'); },
+      frost() { setTheme('light'); say('frost'); },
       clear() {
         intro.hidden = true;
         return wipe();
@@ -1905,22 +2113,20 @@
       koi() {
         if (pond.here()) {
           pond.leave();
-          say('0 koi · 0 cookies', 'ok');
-          say('Type koi to call them back.', 'dim');
+          say('koiOff');
+          say('koiCall');
           return;
         }
         pond.arrive();
-        say('3 koi · 0 cookies', 'ok');
-        say(lessMotion.matches
-          ? 'Holding still, as your device asks for less motion. Type koi again to send them off.'
-          : 'Tap an empty spot to feed them. Type koi again to send them off.', 'dim');
+        say('koiOn');
+        say(lessMotion.matches ? 'koiStill' : 'koiFeed');
       },
       /* Not in help or on a key: a visitor finds them or doesn't. Ice and lily pads
          lie on the pond in the light look, one at a time (see cover). */
       ice() { onPond('ice'); },
       lily() { onPond('lily'); },
-      sudo() { say('Nice try.', 'err'); },
-      exit() { say('There is no leaving. Try ls.', 'dim'); },
+      sudo() { say('nicetry'); },
+      exit() { say('noleaving'); },
     };
 
     const pad = 22;
@@ -1950,17 +2156,132 @@
        Nothing is stored: the address is all there is. */
     function address(place) {
       try {
+        if (place === 'stonefold' && crossing.side === 1) place = '';   /* the whole of that address is Stonefold's */
         history.replaceState(null, '', place ? '#' + place : location.pathname + location.search);
       } catch (err) { /* A browser that won't: the address just stays as it was. */ }
+    }
+
+    /* A new entry, with the command that made it. */
+    function begin(text, cls) {
+      entry = el('section', cls);
+      made.set(entry, { text, parts: [] });
+      const echo = el('p', 'cmdline');
+      echo.append(mark(), document.createTextNode(' ' + (text || '…')));
+      entry.appendChild(echo);
+    }
+
+    /* The place the address will name once these words have run ('' for none), or null if they
+       leave the address as it is. It says which of the two addresses they run on. */
+    function headedFor(text) {
+      const [first, ...rest] = text.toLowerCase().split(/\s+/);
+      const place = placeCalled(text) || placeCalled(first);
+      if (place) return place;
+      const name = tidy(first);
+      if (name === 'home' || name === 'clear') return '';
+      if (name === 'projects') return name;
+      if (name === 'open' || name === 'cd' || (name === 'cat' && rest.length)) {
+        const said = tidy(rest.join(' '));
+        return placeCalled(said) || (!said || said === '~' ? '' : null);
+      }
+      return null;
+    }
+    /* The things that beat in time: the dots and the cursor. */
+    const beats = () => [$('#top .pulse'), cursor, ...$$('.pulse, .sf .counts .dot', log)];
+    /* All the page shows, for the other site to draw again, and the words that lead there. */
+    function pack(text, atOnce) {
+      const row = $('.keys-in');
+      return {
+        run: plain(text) || headedFor(text) || 'home',
+        once: atOnce ? 1 : 0,
+        intro: intro.hidden ? 0 : 1,
+        focus: document.activeElement === input ? 1 : 0,
+        top: round(form.getBoundingClientRect().top),
+        keys: row ? Math.round(row.scrollLeft) : 0,
+        log: Array.from(log.children).filter((n) => made.has(n)).slice(-40).map((n) => {
+          const { text: said, parts } = made.get(n), prints = $$('.printout', n);
+          return [plain(said), parts.map((part) => {
+            if (part[0] !== 'print') return part;
+            const on = $('.win .card.on', prints.shift());
+            return on ? [...part, on.dataset.pic] : part;
+          })];
+        }),
+        past: past.filter(known).slice(-30),
+        beats: beats().slice(0, 100).map((n) => {
+          const run = n && n.getAnimations()[0];
+          return run && run.currentTime != null ? Math.round(run.currentTime) : -1;
+        }),
+        ptr: backdrop.pack(),
+        koi: pond.pack(),
+        cover: cover.pack(),
+      };
+    }
+    /* Stonefold's pictures that are on screen now. */
+    const onScreen = () => $$('.win img', log).filter((img) => {
+      const box = img.getBoundingClientRect();
+      return box.width && box.bottom > 0 && box.top < window.innerHeight;
+    });
+    /* The picture Stonefold opens with, fetched from this site while its name is being typed, so that
+       it is here at once on the way back. */
+    let first = null;
+    function fetchFirst() {
+      if (first) return;
+      const card = window.matchMedia('(min-width: 60rem)').matches ? '.first-mac' : '.first-phone';
+      const img = $('#stonefold ' + card + ' .shot-' + lookName() + ' img');
+      if (!img) return;
+      first = new Image();
+      first.sizes = img.sizes;
+      first.srcset = img.srcset;
+      first.src = img.src;
+    }
+    /* The names of the pictures the other site is about to show, for it to ask for early. */
+    const pictures = () => [...onScreen(), ...(first && crossing.side === 0 ? [first] : [])]
+      .map((img) => (/([\w-]+)\.jpg$/.exec(img.currentSrc) || [])[1]).filter(Boolean)
+      .filter((name, i, all) => all.indexOf(name) === i).slice(0, 3);
+
+    /* Draw it again as it was, with nothing moving in, and then run the words that brought us. */
+    function unpack(from) {
+      quiet = true;
+      intro.hidden = !from.intro;
+      for (const [said, parts] of from.log) {
+        begin(said, 'entry printed still');
+        for (const [kind, name, picture] of parts) {
+          if (kind === 'say') say(name);
+          else if (kind === 'print') {
+            print(name);
+            const key = picture && $$('.set a', entry.lastChild).find((n) => n.getAttribute('href') === '#' + picture);
+            if (key) pick(key, true);
+          } else commands[kind]();
+        }
+        log.appendChild(entry);
+      }
+      shown = '';
+      quiet = false;
+      past.push(...from.past);
+      at = past.length;
+      const row = $('.keys-in');
+      if (row) row.scrollLeft = from.keys;
+      if (from.focus && finePointer.matches) input.focus({ preventScroll: true });
+      sync();
+      /* The prompt goes back to the height it was at in the window, and the rest with it. */
+      window.scrollTo({ top: window.scrollY + form.getBoundingClientRect().top - from.top, behavior: 'instant' });
+      onScreen().forEach((img) => { img.loading = 'eager'; img.decoding = 'sync'; });
+      const late = crossing.since(from.at) * 1000;
+      beats().forEach((n, i) => {
+        const beat = n && n.getAnimations()[0];
+        if (beat && from.beats[i] >= 0) beat.currentTime = from.beats[i] + late;
+      });
+      run(from.run, from.once);
     }
 
     function run(raw, atOnce) {
       const text = raw.trim().slice(0, 60);
       if (!text) return;
-      entry = el('section', 'entry printed');
-      const echo = el('p', 'cmdline');
-      echo.append(mark(), document.createTextNode(' ' + text));
-      entry.appendChild(echo);
+      crossing.stay();
+      if (crossing.leads(headedFor(text))) {
+        crossing.go(pack(text, atOnce), pictures(), atOnce);
+        return;
+      }
+      begin(text, 'entry printed');
       if (past[past.length - 1] !== text) past.push(text);
       at = past.length;
       shown = '';
@@ -1971,8 +2292,8 @@
       if (place) print(place);
       else if (Object.prototype.hasOwnProperty.call(commands, name)) wiped = commands[name](...rest) === 'wiped';
       else {
-        say('command not found: ' + first, 'err');
-        say('Type help, or tap a name below.', 'dim');
+        say('lost', first);
+        say('tryhelp');
       }
       if (!wiped) {
         log.appendChild(entry);
@@ -2002,6 +2323,7 @@
     /* A tapped name is typed into the prompt, quickly, and then run. */
     async function tap(text) {
       if (tapping) return;
+      if (crossing.side === 0 && crossing.leads(headedFor(text))) fetchFirst();
       if (lessMotion.matches) { run(text); return; }
       tapping = true;
       input.value = '';
@@ -2110,8 +2432,16 @@
       try { name = tidy(decodeURIComponent(location.hash.slice(1))).toLowerCase(); } catch (err) { name = ''; }
       return placeCalled(name) || (name === 'projects' ? name : '');
     };
-    window.addEventListener('hashchange', () => { if (asked()) run(asked()); });
-    if (asked()) {
+    window.addEventListener('hashchange', () => {
+      const name = asked();
+      if (!name) return;
+      /* A name that leads to the other site doesn't stay in this address, or the Back button would
+         only lead there again. */
+      if (crossing.leads(name)) address('');
+      run(name);
+    });
+    if (from) unpack(from);
+    else if (asked()) {
       run(asked(), true);
       /* Safari can run this script before the stylesheet has arrived, so the place was just put
          in sight by measures that were not yet true (a long place ended up scrolled past its own
@@ -2156,10 +2486,32 @@
   }
 
   /* ── Go ─────────────────────────────────────────────────────── */
-  backdrop.start();
-  if (!lessMotion.matches) pond.arrive();   /* anyone who asks for less motion gets no koi until they type it */
-  systemLight.addEventListener('change', paintTheme);
-  decodes(document);
-  terminal();
-  copyButtons();
+  function begin(from) {
+    root.classList.remove('crossing');
+    if (themeMeta && root.dataset.theme) themeMeta.content = currentTheme() === 'light' ? '#f4f6f9' : '#090b0f';
+    const seconds = from ? crossing.since(from.at) : 0;
+    backdrop.start(from && from.ptr);
+    if (from ? from.koi : !lessMotion.matches) pond.arrive(from && from.koi, seconds);   /* anyone who asks for less motion gets no koi until they type it */
+    if (from && from.cover) cover.unpack(from.cover, seconds);
+    systemLight.addEventListener('change', paintTheme);
+    decodes(document, Boolean(from));
+    terminal(from);
+    copyButtons();
+  }
+  /* Should anything go wrong while it is drawn, the page is asked for afresh, with no state. */
+  function redraw(from) {
+    try { begin(from); } catch (err) {
+      if (crossing.side === 1) location.replace('/');
+      else location.reload();
+    }
+  }
+  const from = crossing.read(), sheet = $('link[rel="stylesheet"]');
+  if (!from) {
+    /* The copy on Stonefold's site is only for someone who came with a state this page made. */
+    if (crossing.side === 1) location.replace('/');
+    else begin(null);
+  } else if (sheet.sheet) redraw(from);
+  /* After a crossing, the page is drawn once the stylesheet is here: Safari can run this before it
+     has come, and then every measure is wrong. */
+  else sheet.addEventListener('load', () => redraw(from), { once: true });
 })();

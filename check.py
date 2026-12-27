@@ -6,8 +6,11 @@
     python3 check.py --live       also compare p3rk5.com with them (run it after publishing)
     python3 check.py --stonefold  print Stonefold's section as stonefoldapp.com's Home has it now,
                                   ready to set down in index.html
+    python3 check.py --there DOCS compare the copy of this page that stonefoldapp.com serves (see COPY) with
+                                  the one in that site's docs folder, instead of the published one
+    python3 check.py --write-copy DOCS   write that copy into that site's docs folder
 
-It changes nothing. It ends with an error if anything is wrong.
+Only --write-copy changes anything. It ends with an error if anything is wrong.
 """
 import re
 import subprocess
@@ -15,10 +18,11 @@ import sys
 import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote
 
 HERE = Path(__file__).resolve().parent
 SITE = "https://p3rk5.com/"
-PAGE_FILES = ("index.html", "styles.css", "script.js")
+PAGE_FILES = ("index.html", "styles.css", "script.js", "early.js")
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; "
           "img-src 'self' data:; base-uri 'none'; form-action 'none'")
 
@@ -33,7 +37,26 @@ STONEFOLD_SWAPS = (
     ('href="/guide/"', f'href="{STONEFOLD}guide/" rel="noopener noreferrer"'),   # the guide stays on its own site
 )
 
-page, styles, script = ((HERE / name).read_text(encoding="utf-8") for name in PAGE_FILES)
+# Choosing Stonefold crosses to stonefoldapp.com, which serves a copy of this page to someone who comes from here
+# (see "Crossing" in script.js). The copy is made from the files here, by copy_there below, and from nothing else:
+# both scripts letter for letter, and the page and the stylesheet with the changes listed there.
+COPY = "p3rk5/"
+COPY_HEAD = """  <title>Stonefold</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#090b0f">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <noscript><meta http-equiv="refresh" content="0; url=/"></noscript>
+  <link rel="stylesheet" href="/p3rk5/styles.css">
+  <script src="/p3rk5/early.js"></script>
+  <script src="/p3rk5/script.js" defer blocking="render"></script>
+</head>"""
+
+page, styles, script, early = ((HERE / name).read_text(encoding="utf-8") for name in PAGE_FILES)
 
 
 class Page(HTMLParser):
@@ -73,11 +96,18 @@ def found(pattern, text, name):
 
 
 def script_runs():
-    try:
-        run = subprocess.run(["node", "--check", str(HERE / "script.js")], capture_output=True, text=True)
-    except FileNotFoundError:
-        return ["node is not installed, so script.js was not checked"]
-    return [] if run.returncode == 0 else [run.stderr.strip()]
+    bad = []
+    for name in ("early.js", "script.js"):
+        try:
+            run = subprocess.run(["node", "--check", str(HERE / name)], capture_output=True, text=True)
+        except FileNotFoundError:
+            return ["node is not installed, so the scripts were not checked"]
+        bad += [] if run.returncode == 0 else [run.stderr.strip()]
+    return bad
+
+
+def in_scripts(pattern):
+    return found(pattern, script, "script.js") + found(pattern, early, "early.js")
 
 
 def policy_kept(p):
@@ -93,16 +123,16 @@ def own_files_only(p):
         elif address and not address.startswith("data:") and not (HERE / address).is_file():
             bad.append(f"index.html line {line} loads {address}, which is not here")
     bad += found(r"@import[^;]*|url\(\s*['\"]?(?:https?:)?//[^)]*\)", styles, "styles.css")
-    bad += found(r"\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import)\s*\(", script, "script.js")
+    bad += in_scripts(r"\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import)\s*\(")
     return bad
 
 
 def keeps_nothing():
-    return found(r"document\.cookie|localStorage|sessionStorage|indexedDB", script, "script.js")
+    return in_scripts(r"document\.cookie|localStorage|sessionStorage|indexedDB")
 
 
 def no_test_code():
-    return found(r"console\.\w+|\bdebugger\b|DEBUG\S*|window\.__\w+", script, "script.js")
+    return in_scripts(r"console\.\w+|\bdebugger\b|DEBUG\S*|window\.__\w+")
 
 
 def light_colours_match():
@@ -183,6 +213,43 @@ def stonefold_matches():
     return bad
 
 
+def copy_there():
+    """The files of the copy that stonefoldapp.com serves, by name, as they should be."""
+    p = re.sub(r"[ \t]*<!--.*?-->\n?", "", page, flags=re.S)          # that site's pages carry no comments
+    start = p.index("  <title>")
+    p = p[:start] + COPY_HEAD + p[p.index("</head>") + len("</head>"):]
+    # Its own title, icons, content rule (stricter: no "data:") and addresses; kept out of search; with scripts
+    # off it only leads to that site's Home. The mark that makes it the copy:
+    p = p.replace('<html lang="en">', '<html lang="en" data-guest>', 1)
+    p = p.replace(STONEFOLD_PICTURES, "/pictures/")                 # the pictures are that site's own
+    # That site doesn't name the owner, and Otto's links do. There they lead back here, to Otto.
+    p = re.sub(r'href="https://github\.com/[^"]*" rel="noopener noreferrer"', 'href="#otto" data-cmd="otto"', p)
+    p = p.replace(". Opens Otto's page on GitHub", "").replace('aria-label="Otto\'s page on GitHub"', 'aria-label="Otto"')
+    p = re.sub(r"github\.com/[\w-]+/", "github.com/…/", p).replace("data-copy>", 'data-cmd="otto">')
+    # The name Stonefold is cut out by a drawing written into the stylesheet as a "data:" address, which that
+    # site's rule refuses. There the same drawing is a file.
+    m = re.search(r'url\("data:image/svg\+xml,([^"]*)"\)', styles)
+    s = styles[:m.start()] + 'url("/p3rk5/name.svg")' + styles[m.end():]
+    return {"index.html": p, "styles.css": s, "script.js": script, "early.js": early, "name.svg": unquote(m.group(1)) + "\n"}
+
+
+def copy_matches(docs=None):
+    """stonefoldapp.com's copy of this page is this page. Publish that site first, then this one."""
+    where, bad = docs or STONEFOLD, []
+    for name, mine in copy_there().items():
+        if docs:
+            file = Path(docs) / COPY / name
+            got = file.read_bytes() if file.is_file() else None
+        else:
+            address = f"{STONEFOLD}{COPY}{'' if name == 'index.html' else name}?check={hash(mine) & 0xffffffff:x}"
+            got = fetched(address)
+        if got is None:
+            bad.append(f"{COPY}{name} could not be read from {where}")
+        elif got != mine.encode("utf-8"):
+            bad.append(f"{COPY}{name} on {where} is not this page's")
+    return bad + (["bring it up to date with --write-copy, and publish that site before this one"] if bad else [])
+
+
 def live_matches():
     bad = []
     for name in PAGE_FILES:
@@ -202,6 +269,19 @@ def main():
         there = stonefold_there()
         print("\n".join(there) if there else f"{STONEFOLD} could not be read")
         return 0 if there else 1
+    docs = None
+    for option in ("--there", "--write-copy"):
+        if option in sys.argv[1:]:
+            docs = Path(sys.argv[sys.argv.index(option) + 1])
+            if not (docs / "CNAME").is_file():
+                print(f"{docs} is not a site's docs folder")
+                return 1
+    if "--write-copy" in sys.argv[1:]:
+        (docs / COPY).mkdir(exist_ok=True)
+        for name, text in copy_there().items():
+            (docs / COPY / name).write_text(text, encoding="utf-8")
+            print(f"wrote {docs / COPY / name}")
+        return 0
     p = Page()
     p.feed(page)
     checks = [
@@ -213,6 +293,7 @@ def main():
         ("The two light colour blocks match", light_colours_match()),
         ("Every place is wired up", places_match(p)),
         ("Stonefold's section is stonefoldapp.com's Home", stonefold_matches()),
+        ("stonefoldapp.com's copy of this page is this page", copy_matches(docs)),
     ]
     if "--live" in sys.argv[1:]:
         checks.append(("The live site is this folder", live_matches()))

@@ -264,6 +264,11 @@ html:not(.js) .js-only { display: none !important; }
 html.js #shelf { display: none; }
 
 .printed { animation: print .3s cubic-bezier(.2, .8, .2, 1) both; }
+.printed.still { animation: none; }   /* it was on the page already, before a crossing */
+
+/* A page about to be drawn again after a crossing (see early.js) paints nothing yet. */
+html.crossing { background: var(--bg); }
+html.crossing body { display: none; }
 @keyframes print {
   from { opacity: 0; translate: 0 8px; }
   to { opacity: 1; translate: 0 0; }

@@ -26,8 +26,11 @@
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- early.js stands after the stylesheet on purpose: a script there waits for it, and so does all
+       that follows, so the page is never drawn without its styles (see "Crossing" in script.js). -->
   <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
+  <script src="early.js"></script>
+  <script src="script.js" defer blocking="render"></script>
 </head>
 <body>
   <a class="skip" href="#places">Skip to the list of places</a>
@@ -289,7 +292,7 @@
         <ul class="promises">
           <li><span class="tick" aria-hidden="true">✓</span><div><h3>No cookies</h3><p>None set, so there's no banner to click through.</p></div></li>
           <li><span class="tick" aria-hidden="true">✓</span><div><h3>No analytics, no trackers</h3><p>Nothing here counts you, follows you or builds a profile.</p></div></li>
-          <li><span class="tick" aria-hidden="true">✓</span><div><h3>Nothing kept in your browser</h3><p>Even the light and dark switch forgets when you leave.</p></div></li>
+          <li><span class="tick" aria-hidden="true">✓</span><div><h3>Nothing kept in your browser</h3><p>Even the light and dark switch forgets when you leave. Only choosing Stonefold takes the look, and what the page shows, along in the link to its own site and back.</p></div></li>
           <li><span class="tick" aria-hidden="true">✓</span><div><h3>Nothing from anyone else</h3><p>No outside fonts, scripts or embeds. Every file comes from this site, and the page is set to refuse any others.</p></div></li>
         </ul>
         <p class="body">Like any website, the server that sends these files sees your request. The page itself asks for nothing more. View the source and check.</p>
