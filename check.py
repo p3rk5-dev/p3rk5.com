@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
 """Checks the site before it is published.
 
-    python3 check.py              look at the files in this folder, and compare Stonefold's section
-                                  with stonefoldapp.com's Home (this part needs the network)
+    python3 check.py              look at the files in this folder, and compare stonefoldapp.com's Home,
+                                  which is made from them, with them (this part needs the network)
     python3 check.py --live       also compare p3rk5.com with them (run it after publishing)
-    python3 check.py --stonefold  print Stonefold's section as stonefoldapp.com's Home has it now,
-                                  ready to set down in index.html
-    python3 check.py --there DOCS compare the copy of this page that stonefoldapp.com serves (see COPY) with
-                                  the one in that site's docs folder, instead of the published one
-    python3 check.py --write-copy DOCS   write that copy into that site's docs folder
+    python3 check.py --there DOCS compare with the Home in that site's docs folder instead of the published one
+    python3 check.py --write-copy DOCS   make that Home again, in that site's docs folder
 
 Only --write-copy changes anything. It ends with an error if anything is wrong.
 """
@@ -26,35 +23,33 @@ PAGE_FILES = ("index.html", "styles.css", "script.js", "early.js")
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; "
           "img-src 'self' data:; base-uri 'none'; form-action 'none'")
 
-# Stonefold's section here is the Home of the app's own site, set down letter for letter. These are the
-# only changes made on the way, each for a reason. Anything else that differs is a mistake.
+# Stonefold's own site is this page too, opened at Stonefold (see "Crossing" in script.js). Its Home is made from the
+# files here, by site_there below, and from nothing else: both scripts letter for letter, and the page and the
+# stylesheet with the changes listed there. Only the lines that say what the page is to a search engine or a link
+# preview (its title, description, previews and own address) are that site's own, and are left as they are there.
 STONEFOLD = "https://stonefoldapp.com/"
 STONEFOLD_PICTURES = "pictures/stonefold/"
-STONEFOLD_SWAPS = (
-    ("<h1>", "<h2>"), ("</h1>", "</h2>"),                  # this page has a first heading of its own
-    ('<div class="copy">', '<div class="words">'),         # here "copy" is the copy button
-    ("/pictures/", STONEFOLD_PICTURES),                    # the pictures are copies kept in this folder
-    ('href="/guide/"', f'href="{STONEFOLD}guide/" rel="noopener noreferrer"'),   # the guide stays on its own site
-)
-
-# Choosing Stonefold crosses to stonefoldapp.com, which serves a copy of this page to someone who comes from here
-# (see "Crossing" in script.js). The copy is made from the files here, by copy_there below, and from nothing else:
-# both scripts letter for letter, and the page and the stylesheet with the changes listed there.
-COPY = "p3rk5/"
-COPY_HEAD = """  <title>Stonefold</title>
+HOME = "index.html"
+COPY = "p3rk5/"          # where its stylesheet and scripts are, and the same page again for links made before 2026-12-27
+OWN_LINES = re.compile(r'<title>.*?<link rel="canonical"[^>]*>', re.S)
+HEAD = """  {own}
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#090b0f">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <noscript><meta http-equiv="refresh" content="0; url=/"></noscript>
   <link rel="stylesheet" href="/p3rk5/styles.css">
-  <script src="/p3rk5/early.js"></script>
+  <script src="/p3rk5/early.js"></script>{look}
   <script src="/p3rk5/script.js" defer blocking="render"></script>
 </head>"""
+# Home remembers the look, as that site's other pages do. The script that does it is that site's own (docs/look.js):
+# nothing here keeps anything.
+LOOK = '\n  <script src="/look.js"></script>'
+OLD_OWN = """<title>Stonefold</title>
+  <meta name="robots" content="noindex">
+  <noscript><meta http-equiv="refresh" content="0; url=/"></noscript>"""
 
 page, styles, script, early = ((HERE / name).read_text(encoding="utf-8") for name in PAGE_FILES)
 
@@ -167,61 +162,38 @@ def fetched(*addresses, into=None):
     return None if got.returncode else got.stdout
 
 
-def lines_of(text):
-    return [line.strip() for line in text.splitlines() if line.strip()]
-
-
-def stonefold_there():
-    """Home on stonefoldapp.com as it is now, with the few changes it gets here. None if it could not be read."""
-    home = fetched(f"{STONEFOLD}?check={len(page):x}")
-    if home is None:
-        return None
-    m = re.search(r'<section class="wrap hero twin">\n(.*?)\n</section>', home.decode("utf-8"), re.S)
-    text = m.group(1) if m else ""
-    for old, new in STONEFOLD_SWAPS:
-        text = text.replace(old, new)
-    return lines_of(text)
-
-
-def stonefold_matches():
-    """Stonefold's section is its own site's Home: the same words, the same pictures, the same files."""
-    m = re.search(r'<div class="sf">\n(.*?)\n\s*</div>\s*</section>', page, re.S)
-    if not m:
-        return ['Stonefold\'s section was not found in index.html (<div class="sf">)']
-    here, there = lines_of(m.group(1)), stonefold_there()
-    if there is None:
-        return [f"{STONEFOLD} could not be read, so Stonefold's section was not compared with it"]
-    if not there:
-        return [f"Home on {STONEFOLD} is no longer laid out as this check expects: read it and bring the check up to date"]
-    bad = []
-    if here != there:
-        at = next((i for i, (a, b) in enumerate(zip(here, there)) if a != b), min(len(here), len(there)))
-        bad += [f"the words differ from {STONEFOLD}, first at line {at + 1} of the section "
-                "(python3 check.py --stonefold prints it as it should be)",
-                "  here:  " + (here[at][:150] if at < len(here) else "nothing more"),
-                "  there: " + (there[at][:150] if at < len(there) else "nothing more")]
-    folder = HERE / STONEFOLD_PICTURES
-    named = sorted(set(re.findall(re.escape(STONEFOLD_PICTURES) + r"([\w.-]+)", "\n".join(there))))
+def pictures_match(docs=None):
+    """Stonefold's pictures are copies of the ones on its own site: the same files, no more and no fewer."""
+    folder, bad = HERE / STONEFOLD_PICTURES, []
+    named = sorted(set(re.findall(re.escape(STONEFOLD_PICTURES) + r"([\w.-]+)", page)))
     kept = sorted(f.name for f in folder.glob("*") if f.is_file() and f.name != ".DS_Store")
     bad += [f"{STONEFOLD_PICTURES}{name} is not here" for name in named if name not in kept]
-    bad += [f"{STONEFOLD_PICTURES}{name} is here, but Home on {STONEFOLD} does not use it" for name in kept if name not in named]
-    with tempfile.TemporaryDirectory() as there_dir:
-        if fetched(*(f"{STONEFOLD}pictures/{name}" for name in named), into=there_dir) is None:
+    bad += [f"{STONEFOLD_PICTURES}{name} is here, but the page does not use it" for name in kept if name not in named]
+    with tempfile.TemporaryDirectory() as got:
+        there = Path(docs) / "pictures" if docs else Path(got)
+        if not docs and fetched(*(f"{STONEFOLD}pictures/{name}" for name in named), into=got) is None:
             return bad + [f"the pictures on {STONEFOLD} could not all be read, so they were not compared"]
-        bad += [f"{STONEFOLD_PICTURES}{name} is not the picture on {STONEFOLD}" for name in named
-                if name in kept and (folder / name).read_bytes() != (Path(there_dir) / name).read_bytes()]
+        bad += [f"{STONEFOLD_PICTURES}{name} is not the picture on {docs or STONEFOLD}" for name in named
+                if name in kept and (not (there / name).is_file() or (folder / name).read_bytes() != (there / name).read_bytes())]
     return bad
 
 
-def copy_there():
-    """The files of the copy that stonefoldapp.com serves, by name, as they should be."""
+def site_there(home):
+    """The files stonefoldapp.com serves that are made from the ones here, by name, as they should be.
+    "home" is its Home as it is now, for the lines that are its own (OWN_LINES)."""
+    own = OWN_LINES.search(home)
+    if not own:
+        return None
     p = re.sub(r"[ \t]*<!--.*?-->\n?", "", page, flags=re.S)          # that site's pages carry no comments
-    start = p.index("  <title>")
-    p = p[:start] + COPY_HEAD + p[p.index("</head>") + len("</head>"):]
-    # Its own title, icons, content rule (stricter: no "data:") and addresses; kept out of search; with scripts
-    # off it only leads to that site's Home. The mark that makes it the copy:
-    p = p.replace('<html lang="en">', '<html lang="en" data-guest>', 1)
+    # There the page is Stonefold's: it opens with Stonefold printed, and the first lines and the list wait unseen
+    # until they are asked for. So its headline is the page's first heading, and the one in those lines is not.
+    p = p.replace("<h2>Your budget app", "<h1>Your budget app").replace('<span class="caret">.</span></h2>', '<span class="caret">.</span></h1>')
+    p = re.sub(r'<h1 class="headline"(.*?)</h1>', r'<h2 class="headline"\1</h2>', p, flags=re.S)
+    p = p.replace('<div id="intro">', '<div id="intro" hidden>')
+    p = p.replace('href="#places">Skip to the list of places<', 'href="#screen">Skip to the page<')
+    p = p.replace('<html lang="en">', '<html lang="en" data-guest>', 1)            # the mark both scripts go by
     p = p.replace(STONEFOLD_PICTURES, "/pictures/")                 # the pictures are that site's own
+    p = re.sub(re.escape(STONEFOLD) + r'(guide|privacy|support)/" rel="noopener noreferrer"', r'/\1/"', p)     # and so are these pages
     # That site doesn't name the owner, and Otto's links do. There they lead back here, to Otto.
     p = re.sub(r'href="https://github\.com/[^"]*" rel="noopener noreferrer"', 'href="#otto" data-cmd="otto"', p)
     p = p.replace(". Opens Otto's page on GitHub", "").replace('aria-label="Otto\'s page on GitHub"', 'aria-label="Otto"')
@@ -231,27 +203,38 @@ def copy_there():
     # A place opened in a new tab, or its address copied, leads to the real one: the address there is only "/".
     p = p.replace('href="#stonefold" data-cmd', 'href="/" data-cmd')
     p = re.sub(r'href="(#[a-z]+)" data-cmd', r'href="https://p3rk5.com/\1" rel="noopener noreferrer" data-cmd', p)
+    # Its own first lines, icons, content rule (stricter: no "data:") and addresses.
+    start, end = p.index("  <title>"), p.index("</head>") + len("</head>")
+    made = {HOME: p[:start] + HEAD.format(own=own.group(0), look=LOOK) + p[end:],
+            COPY + "index.html": p[:start] + HEAD.format(own=OLD_OWN, look="") + p[end:]}
     # The name Stonefold is cut out by a drawing written into the stylesheet as a "data:" address, which that
     # site's rule refuses. There the same drawing is a file.
     m = re.search(r'url\("data:image/svg\+xml,([^"]*)"\)', styles)
-    s = styles[:m.start()] + 'url("/p3rk5/name.svg")' + styles[m.end():]
-    return {"index.html": p, "styles.css": s, "script.js": script, "early.js": early, "name.svg": unquote(m.group(1)) + "\n"}
+    made[COPY + "styles.css"] = styles[:m.start()] + 'url("/p3rk5/name.svg")' + styles[m.end():]
+    made[COPY + "name.svg"] = unquote(m.group(1)) + "\n"
+    return {**made, COPY + "script.js": script, COPY + "early.js": early}
 
 
-def copy_matches(docs=None):
-    """stonefoldapp.com's copy of this page is this page. Publish that site first, then this one."""
-    where, bad = docs or STONEFOLD, []
-    for name, mine in copy_there().items():
+def site_matches(docs=None):
+    """stonefoldapp.com's Home is this page. Publish that site first, then this one."""
+    where = docs or STONEFOLD
+
+    def there(name):
         if docs:
-            file = Path(docs) / COPY / name
-            got = file.read_bytes() if file.is_file() else None
-        else:
-            address = f"{STONEFOLD}{COPY}{'' if name == 'index.html' else name}?check={hash(mine) & 0xffffffff:x}"
-            got = fetched(address)
+            return (Path(docs) / name).read_bytes() if (Path(docs) / name).is_file() else None
+        return fetched(f"{STONEFOLD}{name.removesuffix('index.html')}?check={hash(script + page) & 0xffffffff:x}")
+
+    home = there(HOME)
+    made = site_there(home.decode("utf-8")) if home else None
+    if made is None:
+        return [f"Home could not be read from {where}, or its own first lines are not there"]
+    bad = []
+    for name, mine in made.items():
+        got = home if name == HOME else there(name)
         if got is None:
-            bad.append(f"{COPY}{name} could not be read from {where}")
+            bad.append(f"{name} could not be read from {where}")
         elif got != mine.encode("utf-8"):
-            bad.append(f"{COPY}{name} on {where} is not this page's")
+            bad.append(f"{name} on {where} is not what this page makes")
     return bad + (["bring it up to date with --write-copy, and publish that site before this one"] if bad else [])
 
 
@@ -270,10 +253,6 @@ def live_matches():
 
 
 def main():
-    if "--stonefold" in sys.argv[1:]:
-        there = stonefold_there()
-        print("\n".join(there) if there else f"{STONEFOLD} could not be read")
-        return 0 if there else 1
     docs = None
     for option in ("--there", "--write-copy"):
         if option in sys.argv[1:]:
@@ -282,10 +261,13 @@ def main():
                 print(f"{docs} is not a site's docs folder")
                 return 1
     if "--write-copy" in sys.argv[1:]:
-        (docs / COPY).mkdir(exist_ok=True)
-        for name, text in copy_there().items():
-            (docs / COPY / name).write_text(text, encoding="utf-8")
-            print(f"wrote {docs / COPY / name}")
+        made = site_there((docs / HOME).read_text(encoding="utf-8"))
+        if made is None:
+            print(f"{docs / HOME} has none of the lines that are that site's own (its title to its canonical link)")
+            return 1
+        for name, text in made.items():
+            (docs / name).write_text(text, encoding="utf-8")
+            print(f"wrote {docs / name}")
         return 0
     p = Page()
     p.feed(page)
@@ -297,8 +279,8 @@ def main():
         ("No test code is left in", no_test_code()),
         ("The two light colour blocks match", light_colours_match()),
         ("Every place is wired up", places_match(p)),
-        ("Stonefold's section is stonefoldapp.com's Home", stonefold_matches()),
-        ("stonefoldapp.com's copy of this page is this page", copy_matches(docs)),
+        ("Stonefold's pictures are stonefoldapp.com's", pictures_match(docs)),
+        ("stonefoldapp.com's Home is this page", site_matches(docs)),
     ]
     if "--live" in sys.argv[1:]:
         checks.append(("The live site is this folder", live_matches()))

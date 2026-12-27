@@ -184,13 +184,12 @@
     <!-- ───────────── The places ───────────── -->
     <div id="shelf">
 
-      <!-- Stonefold's section is the Home of its own site, stonefoldapp.com, set down letter for letter:
-           the words, the price, the Guide button, and the pictures with their keys (the pictures are
-           copies in pictures/stonefold/). Don't edit it by hand. check.py compares it with that site and
-           fails when they differ; "python3 check.py --stonefold" prints it as it should be, and the few
-           changes made on the way are listed at the top of check.py. Its look is "Stonefold's Home" in
-           styles.css, and its picture keys are worked by script.js (with scripts off, by the address,
-           as on its own site). -->
+      <!-- Stonefold's section is also the Home of its own site, stonefoldapp.com, which is this page opened
+           at Stonefold. This is where it is written: the words, the price, the Guide button and the two
+           small keys, and the pictures with their keys. (The pictures are that site's, copied into
+           the folder pictures/stonefold.) After any change here, "python3 check.py --write-copy" makes that site's
+           Home again (see the README). Its look is "Stonefold's Home" in styles.css, and its picture keys
+           are worked by script.js (with scripts off, by the address). -->
       <section class="entry place wide" id="stonefold" data-place>
         <p class="cmdline"><svg class="logo logo--sm" viewBox="8 -146.32 541.6 192.63" aria-hidden="true"><use href="#logo-name"/></svg> stonefold</p>
         <div class="sf">
@@ -202,6 +201,8 @@
 <div class="go">
 <div class="actions">
 <a class="button button-sheep" href="https://stonefoldapp.com/guide/" rel="noopener noreferrer"><svg class="sheep" viewBox="-54 -36 108 82" width="108" height="82" aria-hidden="true" focusable="false"><path class="sh-dark-line" d="M-25 14v23M14 14v23"/><ellipse class="sh-wool sh-edge" cx="-39" cy="0" rx="10" ry="7"/><path class="sh-wool sh-edge" d="M-39 0C-39-16-26-27-11-26C-1-32 13-28 20-21C34-18 38-8 34 4C34 18 22 26 8 25C-4 30-17 27-23 21C-34 19-40 11-39 0Z"/><path class="sh-dark" d="M27-20C38-25 49-18 49-6V9C49 18 36 21 29 14L23 4Z"/><ellipse class="sh-dark" cx="25" cy="-15" rx="11" ry="5" transform="rotate(22 25 -15)"/><circle class="sh-wool" cx="41" cy="-5" r="2"/><circle class="sh-bell" cx="29" cy="19" r="8"/></svg>Guide</a>
+<a class="small" href="https://stonefoldapp.com/privacy/" rel="noopener noreferrer">app privacy</a>
+<a class="small" href="https://stonefoldapp.com/support/" rel="noopener noreferrer">support</a>
 </div>
 </div>
 </div>
