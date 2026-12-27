@@ -225,8 +225,9 @@ def copy_there():
     # That site doesn't name the owner, and Otto's links do. There they lead back here, to Otto.
     p = re.sub(r'href="https://github\.com/[^"]*" rel="noopener noreferrer"', 'href="#otto" data-cmd="otto"', p)
     p = p.replace(". Opens Otto's page on GitHub", "").replace('aria-label="Otto\'s page on GitHub"', 'aria-label="Otto"')
-    # (A dot for each letter: a shorter line would wrap in another place, and all below it would jump.)
-    p = re.sub(r"github\.com/([\w-]+)/", lambda m: "github.com/" + "•" * len(m[1]) + "/", p).replace("data-copy>", 'data-cmd="otto">')
+    # (A dot for each letter: a shorter line would wrap in another place, and all below it would jump.
+    # Safari would break the line between the "/" and a dot, never before a letter: \u2060 forbids that break.)
+    p = re.sub(r"github\.com/([\w-]+)/", lambda m: "github.com/\u2060" + "•" * len(m[1]) + "/", p).replace("data-copy>", 'data-cmd="otto">')
     # A place opened in a new tab, or its address copied, leads to the real one: the address there is only "/".
     p = p.replace('href="#stonefold" data-cmd', 'href="/" data-cmd')
     p = re.sub(r'href="(#[a-z]+)" data-cmd', r'href="https://p3rk5.com/\1" rel="noopener noreferrer" data-cmd', p)
