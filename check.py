@@ -226,6 +226,9 @@ def copy_there():
     p = re.sub(r'href="https://github\.com/[^"]*" rel="noopener noreferrer"', 'href="#otto" data-cmd="otto"', p)
     p = p.replace(". Opens Otto's page on GitHub", "").replace('aria-label="Otto\'s page on GitHub"', 'aria-label="Otto"')
     p = re.sub(r"github\.com/[\w-]+/", "github.com/…/", p).replace("data-copy>", 'data-cmd="otto">')
+    # A place opened in a new tab, or its address copied, leads to the real one: the address there is only "/".
+    p = p.replace('href="#stonefold" data-cmd', 'href="/" data-cmd')
+    p = re.sub(r'href="(#[a-z]+)" data-cmd', r'href="https://p3rk5.com/\1" rel="noopener noreferrer" data-cmd', p)
     # The name Stonefold is cut out by a drawing written into the stylesheet as a "data:" address, which that
     # site's rule refuses. There the same drawing is a file.
     m = re.search(r'url\("data:image/svg\+xml,([^"]*)"\)', styles)
