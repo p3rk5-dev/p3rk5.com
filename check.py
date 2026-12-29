@@ -9,6 +9,7 @@
 
 Only --write-copy changes anything. It ends with an error if anything is wrong.
 """
+import hashlib
 import re
 import subprocess
 import sys
@@ -50,6 +51,13 @@ LOOK = '\n  <script src="/look.js"></script>'
 OLD_OWN = """<title>Stonefold</title>
   <meta name="robots" content="noindex">
   <noscript><meta http-equiv="refresh" content="0; url=/"></noscript>"""
+
+# Apple's "Download on the App Store" badge, in Stonefold's section, inside the one link to its store page. The artwork
+# is Apple's own (US English, black) and may not be changed, so its bytes are pinned; both sites serve the same file.
+BADGE = "app-store-badge.svg"
+BADGE_SHA256 = "a26fc5b38380272c92e9019a2eb8b45542a66814b3e2b203772db8904b9fb99f"
+BADGE_TAG = ('<a class="store" href="https://apps.apple.com/app/id6840405495" rel="noopener noreferrer">'
+             f'<img fetchpriority="high" decoding="sync" src="{BADGE}" width="132" height="44" alt="Download on the App Store"></a>')
 
 page, styles, script, early = ((HERE / name).read_text(encoding="utf-8") for name in PAGE_FILES)
 
@@ -178,6 +186,19 @@ def pictures_match(docs=None):
     return bad
 
 
+def badge_right(docs=None):
+    """Apple's badge and the store link stand together, once, and the badge is Apple's file here and on the other site."""
+    bad, rest = [], page.replace(BADGE_TAG, "", 1)
+    if rest == page or BADGE in rest or "apps.apple.com" in rest:
+        bad.append("the badge and the store link should stand together, once, written as BADGE_TAG has them")
+    there = Path(docs) / BADGE if docs else None
+    theirs = (there.read_bytes() if there.is_file() else None) if docs else fetched(STONEFOLD + BADGE)
+    for where, got in (("here", (HERE / BADGE).read_bytes() if (HERE / BADGE).is_file() else b""), (f"on {docs or STONEFOLD}", theirs)):
+        if hashlib.sha256(got or b"").hexdigest() != BADGE_SHA256:
+            bad.append(f"{BADGE} {where} is missing, or isn't the artwork Apple supplied")
+    return bad
+
+
 def site_there(home):
     """The files stonefoldapp.com serves that are made from the ones here, by name, as they should be.
     "home" is its Home as it is now, for the lines that are its own (OWN_LINES)."""
@@ -191,6 +212,7 @@ def site_there(home):
     p = re.sub(r'<h1 class="headline"(.*?)</h1>', r'<h2 class="headline"\1</h2>', p, flags=re.S)
     p = p.replace('<html lang="en">', '<html lang="en" data-guest>', 1)            # the mark both scripts go by
     p = p.replace(STONEFOLD_PICTURES, "/pictures/")                 # the pictures are that site's own
+    p = p.replace(f'src="{BADGE}"', f'src="/{BADGE}"')               # and so is its copy of Apple's badge
     p = re.sub(re.escape(STONEFOLD) + r'(guide|privacy|support)/" rel="noopener noreferrer"', r'/\1/"', p)     # and so are these pages
     # That site doesn't name the owner, and Otto's links do. There they lead back here, to Otto.
     p = re.sub(r'href="https://github\.com/[^"]*" rel="noopener noreferrer"', 'href="#otto" data-cmd="otto"', p)
@@ -278,6 +300,7 @@ def main():
         ("The two light colour blocks match", light_colours_match()),
         ("Every place is wired up", places_match(p)),
         ("Stonefold's pictures are stonefoldapp.com's", pictures_match(docs)),
+        ("Apple's badge is whole, and in its place", badge_right(docs)),
         ("stonefoldapp.com's Home is this page", site_matches(docs)),
     ]
     if "--live" in sys.argv[1:]:
