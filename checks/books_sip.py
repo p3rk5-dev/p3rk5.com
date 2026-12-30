@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # The one address their pages show.
-SUPPORT = "mailto:hello@p3rk5.com"
+SUPPORT = "mailto:support@p3rk5.com"
 FRAME, OWN = "pages/frame.css", {"books": "thebooksikeep/site.css", "sip": "timetosip/site.css", "": "pages/front.css"}
 # What neither app's pages may say. (A price or the App Store: not until the app is out, and then on the owner's word.)
 REFUSED = (r"[$€£]\s?\d", r"App Store", r"\bdownload\b", r"\bavailable now\b", r"TestFlight", r"In development",

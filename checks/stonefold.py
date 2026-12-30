@@ -106,7 +106,7 @@ ALLOWED_SCRIPTS = set(GUIDE_SCRIPTS)
 # since 2026-11-22, became one plain key that changes one theme for the other, as p3rk5.com's "theme" key does. It is
 # the last key of the bar on every page a person reads, and the only button a page may hold.
 THEME_KEY = "theme-toggle"
-SUPPORT = "mailto:support@stonefoldapp.com"
+SUPPORT = "mailto:support@p3rk5.com"
 
 # Every link that leaves the site is listed here, so a new one is a decision.
 OUTSIDE_LINKS = {

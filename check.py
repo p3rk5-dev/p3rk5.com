@@ -52,7 +52,7 @@ OWN_LINES = re.compile(r'<title>.*?<link rel="canonical"[^>]*>', re.S)
 PICTURES = "pictures/"
 LOST = "404.html"
 OLD_SITES = r"(?:stonefoldapp|thebooksikeep|timetosip)\.com"   # they only lead here now
-MAIL = {"hello@p3rk5.com", "support@stonefoldapp.com"}
+MAIL = {"hello@p3rk5.com", "support@p3rk5.com"}
 # In this folder, but not part of the site. (GitHub Pages serves them all the same.)
 NOT_PAGES = ("README.md", "CLAUDE.md", "check.py", "checks/", ".gitignore", ".nojekyll", "CNAME")
 
