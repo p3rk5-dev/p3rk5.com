@@ -23,7 +23,7 @@ Until 2026-12-30 Stonefold, The Books I Keep and Time to Sip had sites of their 
 
 ## An address for each app
 
-- Choosing an app changes the address and the tab's title in place: nothing is loaded, nothing moves, and Back still leaves the page, as if there were one address. `APPS` in `script.js` has each app's address and title, and `APPS` in `check.py` has the same list.
+- Choosing an app changes the address and the tab's title in place: nothing is loaded, nothing moves, and Back still leaves the page, as if there were one address. `APPS` in `script.js` has each app's address and title, and `APPS` in `check.py` has the same list. After a choice, Reload shows what was chosen from its first line.
 - `stonefold/index.html` and the other four are **made from `index.html`** and never edited, but for the lines in the head from `<title>` to the canonical link: those say what the page is to a search engine and in a link preview, and are written there. After any change to `index.html`, run `python3 check.py --write-pages`. It writes the five pages, `sitemap.xml` and the words of the guide's search again.
 - So every address in `index.html`, `styles.css` and `script.js` starts with a `/`.
 - Older links still work: `/#stonefold`, `/stonefold/#price`, and a link to one picture (`/stonefold/#picture-mac-3`).

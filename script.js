@@ -55,11 +55,14 @@
   /* A place's address. Those that aren't apps are parts of the front page. */
   const addressOf = (place) => (APPS.has(place) ? APPS.get(place)[0] : place ? '/#' + place : '/');
   /* The page is at this place's address now. It leaves no step for the Back button, as no command here
-     ever has: Back leaves the page. */
-  function moveTo(place) {
+     ever has: Back leaves the page. When the visitor chose the place here, the browser is told to leave
+     it to the page what a Reload brings into sight (see openWith): by itself it would go to where they
+     were on a page that was longer. */
+  function moveTo(place, chosen) {
     const [folder, title, icons] = APPS.get(place) || ['/', FRONT, false];
     try {
       history.replaceState(null, '', addressOf(place));
+      history.scrollRestoration = chosen && place ? 'manual' : 'auto';
     } catch (err) { return; }  /* A browser that won't: the address just stays as it was. */
     document.title = title;
     const own = $('link[rel="canonical"]');
@@ -2024,9 +2027,9 @@
     }
     /* The address follows the place on show, so the page can be linked to with it open.
        Nothing is stored: the address is all there is. */
-    function address(name) {
+    function address(name, chosen = true) {
       place = name;
-      moveTo(name);
+      moveTo(name, chosen);
     }
 
     /* A new entry, with the command that made it. */
@@ -2230,7 +2233,7 @@
     });
     /* An app's address opens as the top one does, with the app printed below the list, as if its name
        had just been typed. It opens at the top. Only a link to the app itself, to Stonefold's price or
-       to one of the app's pictures brings that into sight. */
+       to one of the app's pictures brings that into sight, or a Reload once the app was chosen here. */
     function openWith(app) {
       begin(app, 'entry printed still');
       print(app);
@@ -2238,9 +2241,10 @@
       past.push(app);
       at = past.length;
       place = app;
-      if (location.hash === '#' + app || (app === 'stonefold' && location.hash === '#price')) settle(() => show(entry, true));
+      const chosen = history.scrollRestoration === 'manual';
+      if ((chosen && !location.hash) || location.hash === '#' + app || (app === 'stonefold' && location.hash === '#price')) settle(() => show(entry, true));
       else pictured();
-      if (!asked() || asked() === app) address(app);
+      if (!asked() || asked() === app) address(app, chosen);
     }
     /* A link to one of an app's pictures (/stonefold/#picture-mac-3) shows that picture. */
     function pictured() {
@@ -2248,7 +2252,7 @@
       if (!key) return;
       pick(key, true);
       settle(() => { if (win.getBoundingClientRect().bottom > inSight()) show(win, true); });
-      address(place);
+      address(place, history.scrollRestoration === 'manual');
     }
     /* Now, and again once the stylesheet is surely here (see below). */
     function settle(see) {
