@@ -2,8 +2,8 @@
 
    The front page keeps nothing, and neither do Mail's and Otto's. The pages of Stonefold, The Books I Keep and Time to
    Sip do keep one word, "tide" or "frost", and only after the reader has changed the look: with the theme key on their
-   guide, privacy and support pages (see pages/theme.js), and here, at the three apps' own addresses, with the theme key
-   or by typing. Opened at one of those addresses, this page wears the look the word names, so that it and the other
+   guide, privacy and support pages (see pages/theme.js), and here, at the three apps' own addresses, by typing or in
+   what help prints. Opened at one of those addresses, this page wears the look the word names, so that it and the other
    pages always agree. Until there is a word, every page follows the device.
 
    Choosing an app on the front page writes nothing down. If the reader chose a look there, it is written when they open

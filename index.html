@@ -34,6 +34,7 @@
 </head>
 <body>
   <a class="skip" href="#places">Skip to the list of places</a>
+  <div class="foot-bar" aria-hidden="true"></div>
   <canvas id="grid" aria-hidden="true"></canvas>
 
   <!-- Drawn once and pointed at from the rest of the page: the logo's letters (for the small logo
@@ -155,7 +156,7 @@
   <!-- The whole page is one terminal. What is written below is a session that has already been run,
        so it reads top to bottom where the script doesn't run. Where it does, the places in "shelf"
        wait unseen and are printed under the prompt when their name is typed or tapped.
-       To add a place: a row in the list, a section in "shelf", a button in "keys" at the bottom,
+       To add a place: a row in the list, a section in "shelf",
        and a line in script.js (see PLACES). A place's name is its section's id. An app also gets
        its icon above, its colour in styles.css (see "One colour for each app"), its full name
        in ALSO in script.js if that isn't the word that is typed, and an address of its own: a line
@@ -404,21 +405,5 @@
     <footer class="foot">© 2026 p3rk5 · <a href="mailto:hello@p3rk5.com">hello@p3rk5.com</a></footer>
   </main>
 
-  <!-- Every command as a button, for a phone or a hand that would sooner tap. -->
-  <div class="keys js-only">
-    <div class="wrap keys-in" role="group" aria-label="Commands">
-      <button type="button" data-cmd="stonefold">stonefold</button>
-      <button type="button" data-cmd="mail">mail</button>
-      <button type="button" data-cmd="otto">otto</button>
-      <button type="button" data-cmd="books">books</button>
-      <button type="button" data-cmd="sip">sip</button>
-      <button type="button" data-cmd="contact">contact</button>
-      <button type="button" data-cmd="privacy">privacy</button>
-      <span class="keys-gap" aria-hidden="true"></span>
-      <button type="button" class="quiet" data-cmd="help">help</button>
-      <button type="button" class="quiet" data-cmd="clear">clear</button>
-      <button type="button" class="quiet" data-cmd="theme">theme</button>
-    </div>
-  </div>
 </body>
 </html>

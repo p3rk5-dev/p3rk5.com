@@ -22,11 +22,11 @@
   --glow-a: rgba(74, 122, 255, .20);
   --glow-b: rgba(78, 225, 193, .10);
   /* The background: the resting dots, and the two colours that move through them. */
-  --dot: rgba(255, 255, 255, .15);
+  --dot: rgba(255, 255, 255, .1);
   --ripple: 109, 155, 255;
   --ripple-2: 78, 225, 193;
   /* How strongly the koi show (see #koi). */
-  --koi: .26;
+  --koi: .2;
   /* How strongly the ice or the lily pads show (see #cover). Only ever seen in the light look. */
   --cover: 1;
   --logo-prompt: #5c6b82;
@@ -71,10 +71,10 @@
     --chip: rgba(12, 22, 44, .04);
     --glow-a: rgba(44, 91, 220, .13);
     --glow-b: rgba(10, 143, 121, .09);
-    --dot: rgba(12, 22, 44, .14);
+    --dot: rgba(12, 22, 44, .095);
     --ripple: 44, 91, 220;
     --ripple-2: 10, 143, 121;
-    --koi: .4;
+    --koi: .27;
     --logo-prompt: #9aa3b2;
     --icon-tile-a: #ffffff;
     --icon-tile-b: #e9edf3;
@@ -109,10 +109,10 @@
   --chip: rgba(12, 22, 44, .04);
   --glow-a: rgba(44, 91, 220, .13);
   --glow-b: rgba(10, 143, 121, .09);
-  --dot: rgba(12, 22, 44, .14);
+  --dot: rgba(12, 22, 44, .095);
   --ripple: 44, 91, 220;
   --ripple-2: 10, 143, 121;
-  --koi: .4;
+  --koi: .27;
   --logo-prompt: #9aa3b2;
   --icon-tile-a: #ffffff;
   --icon-tile-b: #e9edf3;
@@ -199,6 +199,8 @@ body::before {
 }
 
 .defs { position: absolute; }
+/* Only for a phone (see "Fingers"). */
+.foot-bar { display: none; }
 .screen { position: relative; z-index: 1; }
 
 h1, h2, h3, p, ul, dl, dd, pre { margin: 0; }
@@ -214,8 +216,8 @@ a {
 }
 a:hover { text-decoration-thickness: 2px; }
 
-/* A link, a key or the prompt reached with Tab stops clear of the bar along the foot of the window. */
-main :is(a, button, input):focus-visible { scroll-margin-bottom: 80px; }
+/* A link, a button or the prompt reached with Tab stops clear of the foot of the window. */
+main :is(a, button, input):focus-visible { scroll-margin-bottom: 24px; }
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -251,13 +253,13 @@ html:not(.js) .js-only { display: none !important; }
 /* ───────── The screen ───────── */
 
 /* One column of type from the top of the window down. The footer sits at the bottom of the first
-   screenful and is pushed down as more is printed. The space under it is for the row of keys. */
+   screenful and is pushed down as more is printed. */
 .screen {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-block: 30px calc(76px + env(safe-area-inset-bottom));
+  padding-block: 30px calc(26px + env(safe-area-inset-bottom));
 }
 
 /* An entry is one command and what it printed. */
@@ -407,6 +409,9 @@ html.js #shelf { display: none; }
 }
 .row a { justify-self: start; color: var(--hue, var(--muted)); }
 .row a:hover { color: var(--hue, var(--text)); }
+/* In a list the underline is only hinted at: a name has its colour, and an app its logo, to say it can
+   be chosen. Under the pointer the line is whole. */
+.row a:not(:hover) { text-decoration-color: color-mix(in srgb, currentColor 32%, transparent); }
 
 /* The list of places: an app's logo, its name and what it is. The logo is a link of its own, so
    it stands clear of the name. */
@@ -894,60 +899,18 @@ h2, h1.app-head {
   .sf .wm { display: inline; background: none; color: inherit; font-size: 1em; -webkit-mask: none; mask: none; }
 }
 
-/* ───────── The keys ─────────
-   Every command as a button, along the bottom of the window. */
-.keys {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-.keys-in {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-block: 9px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.keys-in::-webkit-scrollbar { display: none; }
-.keys button {
-  flex: none;
-  min-height: 32px;
-  padding: 4px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--chip);
-  color: var(--accent);
-  font: 500 13px/1.4 var(--mono);
-  cursor: pointer;
-  transition: border-color .15s, color .15s, background .15s;
-}
-.keys button:hover { border-color: var(--line-strong); }
-.keys button:active { background: var(--line); }
-.keys button.quiet { color: var(--muted); }
-.keys button.quiet:hover { color: var(--text); }
-.keys-gap { flex: 1 0 8px; }
-
 /* ───────── Smaller screens ───────── */
 
 @media (max-width: 700px) {
   :root { --prompt: 28px; }
   body { font-size: 14.5px; }
   .wrap { width: min(1120px, 100% - 36px); }
-  .screen { padding-top: 22px; }
+  .screen { padding-block: 22px calc(18px + env(safe-area-inset-bottom)); }
   .entry + .entry, #shelf .entry, #log .entry { margin-top: 26px; }
   .prompt { margin-top: 28px; }
   .row { grid-template-columns: 11.5ch minmax(0, 1fr); column-gap: 1.5ch; }
 
-  /* What an app is goes under its name, beside a slightly larger logo. The list is kept short so the prompt is in sight above the keys on a small phone
+  /* What an app is goes under its name, beside a slightly larger logo. The list is kept short so the prompt is in sight on a small phone
      (375 by 667) before anything is scrolled. */
   .ls .row { grid-template-columns: 36px minmax(0, 1fr); column-gap: 14px; }
   .ls .row + .row, .ls .row + .pair { margin-top: 6px; }
@@ -974,33 +937,8 @@ h2, h1.app-head {
   /* Long lines fold instead of running off the side, and the copy button sits under them. */
   .codeblock pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .copy { position: static; display: block; margin: 10px 0 0 auto; }
-  /* The row of keys runs edge to edge and slides sideways; the next key peeks in to say so. */
-  .keys-in { width: 100%; padding-inline: 18px; }
-  .keys-gap { display: none; }
-  .keys button { min-height: 36px; }
-  .foot { padding-top: 44px; }
+  .foot { padding-top: 26px; }
 }
-/* A little wider than the rest: this is where all the keys stop fitting. */
-@media (max-width: 830px) {
-  /* "theme" is the last key, at the right edge, as on the apps' other pages. Here the row is longer than the
-     screen, so that key stays put at the edge, in sight, and the others slide under it. Its shadows are
-     the bar's own colour: they hide what passes behind it, out to the edge of the screen. */
-  .keys button[data-cmd="theme"] {
-    position: sticky;
-    right: 0;
-    background: linear-gradient(var(--chip), var(--chip)), var(--bg);
-    box-shadow: -4px 0 4px 2px var(--bg), 14px 0 0 6px var(--bg);
-  }
-  /* The strip between that key and the edge of the screen is the key's too, so a tap there can't reach
-     a key that is hidden behind it. */
-  .keys button[data-cmd="theme"]::after {
-    content: "";
-    position: absolute;
-    inset: -8px auto -8px calc(100% + 1px);
-    width: 18px;
-  }
-}
-
 /* ───────── Fingers ─────────
    Holding or dragging a finger on the empty background plays with it, so it mustn't select the page
    or bring up the Copy menu. What is printed can still be selected, and takes up no more width than
@@ -1016,10 +954,24 @@ h2, h1.app-head {
   .screen :is(p, h2:not(.headline), h3, .foot), .sf h1, h1.app-head { width: fit-content; }
   .row, .facts > div { justify-items: start; }
 
-  /* Solid here, with no blur. Safari on an iPhone takes the colour behind the clock and behind its
-     address bar from the page, and while this row blurs what is under it, Safari keeps the old
-     colour when the look changes. */
-  .keys { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Safari on an iPhone keeps the old colour behind the clock when the look changes, unless a solid
+     bar at the foot of the window changes with it. The row of keys was that bar until 2026-12-30.
+     This one stands there only for the moment the whole page changes colour (see paintTheme in
+     script.js), in the page's own colour. Thinner, fainter, behind the words or
+     drawn by ::after, it does nothing. */
+  .foot-bar {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    height: 56px;
+    visibility: hidden;
+    pointer-events: none;
+    background: var(--bg);
+  }
+  .turning .foot-bar { visibility: visible; }
 }
 
 /* ───────── For anyone who asks for less motion ───────── */

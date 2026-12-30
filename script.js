@@ -25,8 +25,14 @@
   function paintMeta() {
     if (themeMeta) themeMeta.content = currentTheme() === 'light' ? '#f4f6f9' : '#090b0f';
   }
+  let turned = 0;
   function paintTheme() {
     paintMeta();
+    /* For Safari on an iPhone, a bar stands at the foot of the window for a moment (see ".foot-bar" in
+       styles.css), so that the colour behind the clock changes too. */
+    root.classList.add('turning');
+    clearTimeout(turned);
+    turned = setTimeout(() => root.classList.remove('turning'), 150);
     backdrop.repaint();
     pond.repaint();
     cover.repaint();  /* ice and lily pads are for the light look only */
@@ -372,7 +378,7 @@
 
     function readTheme() {
       const cs = getComputedStyle(root);
-      dot = cs.getPropertyValue('--dot').trim() || 'rgba(255, 255, 255, .15)';
+      dot = cs.getPropertyValue('--dot').trim() || 'rgba(255, 255, 255, .1)';
       hot = cs.getPropertyValue('--ripple').trim() || '109, 155, 255';
       hot2 = cs.getPropertyValue('--ripple-2').trim() || '78, 225, 193';
       scene = currentTheme() === 'light' ? 'frost' : 'water';
@@ -982,7 +988,7 @@
 
   /* ── On the pond ────────────────────────────────────────────────
      Two things a visitor can lay on the pond in the light look (Frost), one at a time, by typing
-     its name. Neither is in help or on a key: a visitor finds them or doesn't.
+     its name. Neither is in help: a visitor finds them or doesn't.
      ice: thin ice grows in from the right and bottom edges of the window and comes to rest clear
      of the first words. A koi under it is a soft shadow. A tap cracks a hole, which freezes over
      again.
@@ -1770,8 +1776,7 @@
   /* ── The terminal ───────────────────────────────────────────────
      The whole page. A place's name is the id of its section in "shelf" in index.html: typing or
      tapping the name prints a copy of that section under the prompt.
-     To add a place: a line here, a row in the list and a section in "shelf" in index.html, and a
-     button in "keys". */
+     To add a place: a line here, and a row in the list and a section in "shelf" in index.html. */
   const PLACES = [
     ['stonefold', 'Stonefold: Budget & Planner, with calendar, reminders, notes'],
     ['mail', 'Stonefold: Mail, one calm inbox'],
@@ -1809,7 +1814,7 @@
     knows: ['No cookies and no analytics here, so that is all this site knows.', 'dim'],
     nowhere: ['no such place: %. Try ls.', 'err'],
     lost: ['command not found: %', 'err'],
-    tryhelp: ['Type help, or tap a name below.', 'dim'],
+    tryhelp: ['Type help, or ls for the list.', 'dim'],
     tide: ['theme: tide', 'ok'],
     frost: ['theme: frost', 'ok'],
     koiOff: ['0 koi · 0 cookies', 'ok'],
@@ -1835,7 +1840,7 @@
     return PLACES.some(([place]) => place === name) ? name : ALSO.get(name) || '';
   }
   function terminal() {
-    const intro = $('#intro'), log = $('#log'), form = $('#prompt'), input = $('#cmd'), keys = $('.keys');
+    const intro = $('#intro'), log = $('#log'), form = $('#prompt'), input = $('#cmd');
     if (!log || !form || !input) return;
     const typed = $('.typed', form), typedA = $('#typed-a'), typedB = $('#typed-b'), cursor = $('#cursor');
     const shelf = new Map($$('[data-place]').map((s) => [s.id, s]));
@@ -1994,7 +1999,7 @@
         say('koiOn');
         say(lessMotion.matches ? 'koiStill' : 'koiFeed');
       },
-      /* Not in help or on a key: a visitor finds them or doesn't. Ice and lily pads
+      /* Not in help: a visitor finds them or doesn't. Ice and lily pads
          lie on the pond in the light look, one at a time (see cover). */
       ice() { onPond('ice'); },
       lily() { onPond('lily'); },
@@ -2008,9 +2013,9 @@
        Times scale, so pinching to zoom in makes no difference. */
     const view = window.visualViewport;
     const inSight = () => (view ? view.height * view.scale : window.innerHeight);
-    /* Where to scroll to so the prompt sits just above the row of keys. */
+    /* Where to scroll to so the prompt sits just above the foot of the window. */
     const atPrompt = () =>
-      form.getBoundingClientRect().bottom + window.scrollY + pad + (keys ? keys.offsetHeight : 0) - inSight();
+      form.getBoundingClientRect().bottom + window.scrollY + pad - inSight();
     function scroll(top, atOnce) {
       window.scrollTo({ top: Math.max(0, top), behavior: atOnce || lessMotion.matches ? 'instant' : 'smooth' });
     }
@@ -2022,8 +2027,7 @@
     /* Bring the prompt back if it is out of sight. If it isn't, the page stays where it is. */
     function showPrompt(atOnce) {
       const box = form.getBoundingClientRect();
-      const end = Math.min(inSight(), keys ? keys.getBoundingClientRect().top : Infinity);
-      if (box.top < 0 || box.bottom > end) scroll(atPrompt(), atOnce);
+      if (box.top < 0 || box.bottom > inSight()) scroll(atPrompt(), atOnce);
     }
     /* The address follows the place on show, so the page can be linked to with it open.
        Nothing is stored: the address is all there is. */
@@ -2196,21 +2200,10 @@
       if (target.closest('a, button, input, pre') || String(window.getSelection())) return;
       /* A click or tap on empty screen drops a pellet for the koi, if they are there. On ice or
          among lily pads it does a little more (see cover). */
-      if (!target.closest('.keys')) cover.tap(e.clientX, e.clientY);
+      cover.tap(e.clientX, e.clientY);
       /* With a mouse it also puts the cursor in the prompt, as a terminal would. Not on a phone,
          where it would throw the keyboard up at every touch. */
       if (finePointer.matches) input.focus({ preventScroll: true });
-    });
-    /* On a narrow screen the keys slide under the theme key, which stays put. One reached from the
-       keyboard slides into full view, clear of that key and of the screen's left edge. (Not one that
-       is clicked: it would move from under the pointer before the click was done.) */
-    if (keys) keys.addEventListener('focusin', (e) => {
-      const key = e.target, last = $('[data-cmd="theme"]', keys), row = key.parentElement;
-      if (key === last || !key.matches(':focus-visible')) return;
-      const box = key.getBoundingClientRect();
-      const over = box.right + 8 - last.getBoundingClientRect().left, under = 18 - box.left;
-      if (over > 0) row.scrollLeft += over;
-      else if (under > 0) row.scrollLeft -= under;
     });
     /* Start typing anywhere and it goes to the prompt. */
     document.addEventListener('keydown', (e) => {

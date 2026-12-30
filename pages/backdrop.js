@@ -303,7 +303,7 @@
   function readTheme() {
     const cs = getComputedStyle(root);
     scene = frosted() ? "frost" : "water";
-    dot = cs.getPropertyValue("--dot").trim() || (scene === "frost" ? "rgba(12, 22, 44, .14)" : "rgba(255, 255, 255, .15)");
+    dot = cs.getPropertyValue("--dot").trim() || (scene === "frost" ? "rgba(12, 22, 44, .095)" : "rgba(255, 255, 255, .1)");
     hot = cs.getPropertyValue("--ripple").trim() || (scene === "frost" ? "44, 91, 220" : "109, 155, 255");
     hot2 = cs.getPropertyValue("--ripple-2").trim() || (scene === "frost" ? "10, 143, 121" : "78, 225, 193");
     if (sheenImg) tint();

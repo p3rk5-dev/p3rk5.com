@@ -18,7 +18,7 @@
   --line: rgba(12, 22, 44, 0.1);
   --line-strong: rgba(12, 22, 44, 0.2);
   --chip: rgba(12, 22, 44, 0.04);
-  --dot: rgba(12, 22, 44, 0.14);
+  --dot: rgba(12, 22, 44, 0.095);
   --prompt: #9aa3b2;
   --p3-num: #2c5bdc;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -37,7 +37,7 @@
     --line: rgba(255, 255, 255, 0.09);
     --line-strong: rgba(255, 255, 255, 0.17);
     --chip: rgba(255, 255, 255, 0.045);
-    --dot: rgba(255, 255, 255, 0.15);
+    --dot: rgba(255, 255, 255, 0.1);
     --prompt: #5c6b82;
     --p3-num: #6d9bff;
   }
@@ -52,7 +52,7 @@
   --line: rgba(255, 255, 255, 0.09);
   --line-strong: rgba(255, 255, 255, 0.17);
   --chip: rgba(255, 255, 255, 0.045);
-  --dot: rgba(255, 255, 255, 0.15);
+  --dot: rgba(255, 255, 255, 0.1);
   --prompt: #5c6b82;
   --p3-num: #6d9bff;
 }

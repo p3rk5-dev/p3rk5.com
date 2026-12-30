@@ -54,13 +54,13 @@ THEME_JS_SHA256 = "0ad25bd449051ffa0e92565fc964db419a724bf55ed22f63903b1ae4bed88
 # a script on every page that makes one canvas and draws on it, the dots stirred by the reader's pointer as on
 # p3rk5.com. It is pinned like theme.js, and may reach no network, keep nothing, and make nothing but a canvas.
 BACKDROP_JS = "/pages/backdrop.js"
-BACKDROP_JS_SHA256 = "7cc04d3da28360ee91a62db8c49be20cf338c08062001facf7bee7c24ad1b79a"
+BACKDROP_JS_SHA256 = "ed632ed27e2100d8384de42790d65818634bab23d191edd8d20e4e24fb4531f7"
 PAGE_SCRIPTS = [THEME_JS, BACKDROP_JS]
 # What keeps the look at the apps' own addresses and on their other pages the same. The front page keeps nothing, so this
 # script of our own reads the word theme.js keeps and writes it when the reader changes the look at an app's address. It
 # runs there and on the front page, never on the pages here. Pinned like theme.js, and it may keep that one word only.
 LOOK_JS = "/look.js"
-LOOK_JS_SHA256 = "9ff8dfc9318b654aae52fbe2962ef9d076445f57cdc121161ee60778320905c2"
+LOOK_JS_SHA256 = "4b52ad643ae0dd76d27724de18810947db73adce03a4f8e3affcb7f96ff75b95"
 # The cursor's blink in the stylesheet (the owner, the same message: "can you make the cursor thing after stonefold blink
 # like on p3rk5.com?"), word for word, with its stop for anyone who asks for less motion. Any animation but this
 # and PULSE is refused.

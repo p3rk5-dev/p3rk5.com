@@ -2450,7 +2450,7 @@ h4 .wm {
   --chip: color-mix(in srgb, var(--text) 4.5%, transparent);
   --glow-a: color-mix(in srgb, var(--link) 15%, transparent);
   --glow-b: color-mix(in srgb, var(--amber-mark) 8%, transparent);
-  --dot: color-mix(in srgb, var(--text) 15%, transparent);
+  --dot: color-mix(in srgb, var(--text) 10%, transparent);
   --prompt: color-mix(in srgb, var(--quiet) 62%, var(--page));
   --shadow: 0 1.5rem 3.5rem rgba(0, 0, 0, 0.32);
   --body: 1rem;
@@ -2468,7 +2468,7 @@ h4 .wm {
   --chip: rgba(12, 22, 44, 0.04);
   --glow-a: rgba(44, 91, 220, 0.13);
   --glow-b: rgba(10, 143, 121, 0.09);
-  --dot: rgba(12, 22, 44, 0.14);
+  --dot: rgba(12, 22, 44, 0.095);
   --ripple: 44, 91, 220;
   --ripple-2: 10, 143, 121;
   --prompt: #9aa3b2;
@@ -2488,7 +2488,7 @@ h4 .wm {
     --chip: rgba(255, 255, 255, 0.045);
     --glow-a: rgba(74, 122, 255, 0.2);
     --glow-b: rgba(78, 225, 193, 0.1);
-    --dot: rgba(255, 255, 255, 0.15);
+    --dot: rgba(255, 255, 255, 0.1);
     --ripple: 109, 155, 255;
     --ripple-2: 78, 225, 193;
     --prompt: #5c6b82;
@@ -2508,7 +2508,7 @@ h4 .wm {
   --chip: rgba(255, 255, 255, 0.045);
   --glow-a: rgba(74, 122, 255, 0.2);
   --glow-b: rgba(78, 225, 193, 0.1);
-  --dot: rgba(255, 255, 255, 0.15);
+  --dot: rgba(255, 255, 255, 0.1);
   --ripple: 109, 155, 255;
   --ripple-2: 78, 225, 193;
   --prompt: #5c6b82;
