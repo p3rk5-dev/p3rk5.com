@@ -1,0 +1,48 @@
+/* Time to Sip's own part of its privacy and support pages: its cyan. The frame is pages/frame.css. */
+
+/* --accent is the app's cyan. --word is the same cyan for small words and links: in Frost it is deeper, so it reads
+   at 4.5 to 1 or more (check.py measures it). */
+:root {
+  --accent: #0b7fa8;
+  --word: #075f7e;
+  --glow-a: rgba(11, 127, 168, 0.1);
+  --glow-b: rgba(11, 127, 168, 0.05);
+  --ripple: 11, 127, 168;
+  --ripple-2: 11, 127, 168;
+  --icon-a: #2c5bdc;
+  --icon-b: #0a8f79;
+}
+
+/* Tide twice, as in pages/frame.css. Keep the two the same. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --accent: #5cc8f0;
+    --word: #5cc8f0;
+    --glow-a: rgba(92, 200, 240, 0.12);
+    --glow-b: rgba(92, 200, 240, 0.06);
+    --ripple: 92, 200, 240;
+    --ripple-2: 92, 200, 240;
+    --icon-a: #6d9bff;
+    --icon-b: #4ee1c1;
+  }
+}
+
+:root[data-theme="tide"] {
+  --accent: #5cc8f0;
+  --word: #5cc8f0;
+  --glow-a: rgba(92, 200, 240, 0.12);
+  --glow-b: rgba(92, 200, 240, 0.06);
+  --ripple: 92, 200, 240;
+  --ripple-2: 92, 200, 240;
+  --icon-a: #6d9bff;
+  --icon-b: #4ee1c1;
+}
+
+/* The app's icon, beside its name: the ring of drops, in the icon's own blue to green. */
+.mark .i1 {
+  stop-color: var(--icon-a);
+}
+
+.mark .i2 {
+  stop-color: var(--icon-b);
+}

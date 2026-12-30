@@ -1,0 +1,48 @@
+/* The Books I Keep's own part of its privacy and support pages: its orange. The frame is pages/frame.css. */
+
+/* --accent is the app's orange. --word is the same orange for small words and links: in Frost it is deeper, so it
+   reads at 4.5 to 1 or more (check.py measures it). */
+:root {
+  --accent: #b25e0e;
+  --word: #8f4808;
+  --glow-a: rgba(178, 94, 14, 0.1);
+  --glow-b: rgba(178, 94, 14, 0.05);
+  --ripple: 178, 94, 14;
+  --ripple-2: 178, 94, 14;
+  --icon-a: #2c5bdc;
+  --icon-b: #0a8f79;
+}
+
+/* Tide twice, as in pages/frame.css. Keep the two the same. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --accent: #f0a35e;
+    --word: #f0a35e;
+    --glow-a: rgba(240, 163, 94, 0.12);
+    --glow-b: rgba(240, 163, 94, 0.06);
+    --ripple: 240, 163, 94;
+    --ripple-2: 240, 163, 94;
+    --icon-a: #6d9bff;
+    --icon-b: #4ee1c1;
+  }
+}
+
+:root[data-theme="tide"] {
+  --accent: #f0a35e;
+  --word: #f0a35e;
+  --glow-a: rgba(240, 163, 94, 0.12);
+  --glow-b: rgba(240, 163, 94, 0.06);
+  --ripple: 240, 163, 94;
+  --ripple-2: 240, 163, 94;
+  --icon-a: #6d9bff;
+  --icon-b: #4ee1c1;
+}
+
+/* The app's icon, beside its name: the window, in the icon's own blue to green. */
+.mark .i1 {
+  stop-color: var(--icon-a);
+}
+
+.mark .i2 {
+  stop-color: var(--icon-b);
+}

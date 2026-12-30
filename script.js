@@ -1,6 +1,6 @@
 /* p3rk5 · the moving parts.
    Nothing here saves anything, sends anything to a server, or loads anything from another site.
-   The same file runs on the apps' own sites (see Crossing). */
+   The same file runs at every app's address (see Addresses). */
 (() => {
   'use strict';
 
@@ -22,8 +22,11 @@
   const currentTheme = () => root.dataset.theme || (systemLight.matches ? 'light' : 'dark');
   const lookName = () => (currentTheme() === 'light' ? 'frost' : 'tide');
 
-  function paintTheme() {
+  function paintMeta() {
     if (themeMeta) themeMeta.content = currentTheme() === 'light' ? '#f4f6f9' : '#090b0f';
+  }
+  function paintTheme() {
+    paintMeta();
     backdrop.repaint();
     pond.repaint();
     cover.repaint();  /* ice and lily pads are for the light look only */
@@ -33,134 +36,39 @@
     paintTheme();
   }
 
-  /* ── Crossing ───────────────────────────────────────────────────
-     An app in SITES has a site of its own. Choosing it really goes there, from any of the sites, and
-     choosing anything else there really goes on to where that belongs, while the page looks as if
-     nothing happened. Every site serves this same page (on an app's site it is the Home, marked
-     data-guest with the app's name). All the page shows is packed in the link's # part, which a
-     browser never sends to a server, and the page over there draws itself from that. With no state,
-     this page opens with the list of places, and so does the one there, with its app printed below it.
-
-     To turn it all off, put false here: every app then shows in place, on p3rk5.com. To leave out one
-     app's site, take its line out of SITES: that app then shows in place.
-
-     Anyone can write a link, so nothing in the state is ever shown as it came. It holds command
-     words and lines this script already knows, and numbers. Each is checked (see read), and a state
-     that isn't right in every part is thrown away whole. Words of the visitor's own stay behind: an
-     entry made of them reads "…" on the other side.
-
-     The page is still in use until the other site answers. Whatever is done in that moment (another
-     command, letters in the prompt) is packed again with the rest, and the other site asked again. */
-  const CROSS = true;
-  const crossing = (() => {
-    const SITES = new Map([
-      ['', 'https://p3rk5.com'],
-      ['stonefold', 'https://stonefoldapp.com'],
-      ['books', 'https://thebooksikeep.com'],
-      ['sip', 'https://timetosip.com'],
-    ]);
-    /* The app whose site this is, or '' on p3rk5.com; and the same for where a place belongs. */
-    const side = root.dataset.guest || '';
-    const sideOf = (place) => (SITES.has(place) ? place : '');
-    /* A page kept by the browser from before early.js was part of it can't take a crossing back, so it
-       doesn't start one. */
-    const on = CROSS && location.origin === SITES.get(side) && Boolean($('script[src$="early.js"]'));
-    const LONGEST = 40000, MOST = 48;   /* letters in a state, and places printed in it */
-
-    const encode = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    const decode = (code) => new TextDecoder().decode(
-      Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
-
-    /* What the last page handed over (early.js took it out of the address), checked in every part
-       and copied piece by piece. Null if there is nothing, or if anything in it is not as it should be. */
-    function read() {
-      const code = window.crossed;
-      delete window.crossed;
-      if (typeof code !== 'string' || code.length > LONGEST) return null;
-      const no = () => { throw new Error('not a state this page made'); };
-      const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : no());
-      const list = (v, most, least = 0) => (Array.isArray(v) && v.length <= most && v.length >= least ? v : no());
-      const nums = (v, most, least, lo, hi) => list(v, most, least).map((n) => num(n, lo, hi));
-      const words = (v) => (typeof v === 'string' && known(v) ? v : no());
-      const FAR = 20000, LONG = 1e6;
-      const part = (v) => {
-        const [kind, name, picture] = list(v, 3, 1);
-        if (kind === 'help' || kind === 'ls' || kind === 'whoami') return [kind];
-        if (kind === 'say' && Object.prototype.hasOwnProperty.call(SAID, name)) return [kind, name];
-        if (kind === 'print' && PLACES.some(([place]) => place === name)) {
-          return [kind, name, typeof picture === 'string' && /^picture-(books-|sip-)?(mac|iphone)-[a-z\d]{1,12}$/.test(picture) ? picture : ''];
-        }
-        return no();
-      };
-      try {
-        const s = JSON.parse(decode(code));
-        /* No page is this long by hand, and one made to be would stall a phone. */
-        if (list(s.log, 40).flatMap((n) => n[1]).filter((n) => n[0] === 'print').length > MOST) no();
-        return {
-          at: num(s.at, 0, 1e14),
-          run: list(s.run, 8, 1).map((v) => (v === '' ? '' : words(v))),
-          begun: typeof s.begun === 'string' && begins(s.begun) ? s.begun : no(),
-          once: s.once === 1,
-          intro: s.intro === 1,
-          focus: s.focus === 1,
-          top: num(s.top, -LONG, LONG),
-          keys: num(s.keys, 0, FAR),
-          log: list(s.log, 40).map((n) => {
-            const [said, parts] = list(n, 2, 2);
-            /* The longest is projects, which prints every app: no more parts than there are places. */
-            return [said === '' ? '' : words(said), list(parts, PLACES.length).map(part)];
-          }),
-          past: list(s.past, 30).map(words),
-          beats: nums(s.beats, 100, 0, -1, 1e9),
-          ptr: nums(s.ptr, 6, 6, -FAR, FAR),
-          koi: s.koi === null ? null : {
-            time: num(s.koi.time, 0, LONG),
-            /* where it is, which way it faces, its turn and speed, its wave; then the path it swam */
-            fish: list(s.koi.fish, 3, 3).map((f) => nums(f, 96, 10, -LONG, LONG)),
-            pellets: list(s.koi.pellets, 12).map((n) => nums(n, 3, 3, -FAR, FAR)),
-            ripples: list(s.koi.ripples, 40).map((n) => nums(n, 3, 3, -FAR, FAR)),
-          },
-          cover: s.cover === null ? null
-            : [['ice', 'lily'].includes(list(s.cover, 2, 2)[0]) ? s.cover[0] : no(), num(s.cover[1], 0, LONG)],
-        };
-      } catch (err) { return null; }
-    }
-    /* How long the last page went on moving after it had packed: until the browser had this page's
-       first byte. From then on it stands still on the screen until this one is drawn, so this one
-       goes on from there. (Going on from now instead made the koi jump by as much as they had missed.) */
-    function since(at) {
-      if (lessMotion.matches) return 0;
-      const nav = performance.getEntriesByType('navigation')[0];
-      const froze = performance.timeOrigin + (nav ? nav.responseStart : 0);
-      return Math.max(0, Math.min(5, (froze - at) / 1000));
-    }
-
-    /* Whether a place leads to another site. Null is for words that leave the address as it is.
-       With no network, everything stays here. */
-    const leads = (place) => on && place != null && sideOf(place) !== side && navigator.onLine !== false;
-    let going = false;
-    /* Go where a place belongs. It leaves no step for the Back button, as no command here ever has: Back leaves the
-       page as if there were one address. With no place, ask for this site's own page instead: the way
-       to call off a load that is under way, as Safari lets nothing else stop one to another site.
-       (The "?" makes it a load, not a jump within the page. early.js takes it out again.) */
-    function go(state, pictures, place = null) {
-      const url = SITES.get(place === null ? side : sideOf(place)) + (place === null ? '/?' : '/') + '#p1=' + (root.dataset.theme || 'auto') + '=' +
-        pictures.join('.') + '=' + encode(JSON.stringify({ ...state, at: Date.now() }));
-      going = true;
-      location.replace(url);
-    }
-    /* Whether a load is under way that can still be called off by another. */
-    const leaving = () => going && navigator.onLine !== false;
-    function stay() {
-      if (going) window.stop();
-      going = false;
-    }
-    /* A place's address, for a link opened in a new tab: on an app's site only "/" is its own. */
-    const home = (name) => (!side ? '#' + name : name === side ? '/' : SITES.get('') + '/#' + name);
-    return { side, most: MOST, home, read, since, leads, leaving, go, stay };
-  })();
-  const round = (v, k = 100) => Math.round(v * k) / k;
+  /* ── Addresses ──────────────────────────────────────────────────
+     Every app has an address of its own, p3rk5.com/<its name>/. Each is a real page, made from the one
+     at the top (see check.py), that opens with the app printed below the list. Choosing an app here
+     changes the address in place, with no page load, and with it all that the browser tells of a page:
+     its title, its canonical link (the one a phone shares) and its icon.
+     For each app: its folder, its title there, and whether it has icons of its own in that folder. */
+  const FRONT = 'p3rk5 · projects';
+  const APPS = new Map([
+    ['stonefold', ['/stonefold/', 'Stonefold: Your budget, planner, calendar, reminders, and notes organized and private, all in one place, on iPhone, iPad, and Mac', true]],
+    ['mail', ['/stonefoldmail/', 'Stonefold: Mail, one calm inbox', false]],
+    ['otto', ['/otto/', 'Otto: Mac window layouts', false]],
+    ['books', ['/thebooksikeep/', 'The Books I Keep: a bookshelf, not a social network', true]],
+    ['sip', ['/timetosip/', 'Time to Sip: drink some water', true]],
+  ]);
+  /* The app whose address this page was opened at, or '' at the top. */
+  const opened = root.dataset.app || '';
+  /* A place's address. Those that aren't apps are parts of the front page. */
+  const addressOf = (place) => (APPS.has(place) ? APPS.get(place)[0] : place ? '/#' + place : '/');
+  /* The page is at this place's address now. It leaves no step for the Back button, as no command here
+     ever has: Back leaves the page. */
+  function moveTo(place) {
+    const [folder, title, icons] = APPS.get(place) || ['/', FRONT, false];
+    try {
+      history.replaceState(null, '', addressOf(place));
+    } catch (err) { return; }  /* A browser that won't: the address just stays as it was. */
+    document.title = title;
+    const own = $('link[rel="canonical"]');
+    if (own) own.href = 'https://p3rk5.com' + folder;
+    $$('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      const file = (icons ? folder : '/') + link.getAttribute('href').split('/').pop();
+      if (link.getAttribute('href') !== file) link.setAttribute('href', file);
+    });
+  }
 
   /* ── The background ─────────────────────────────────────────────
      A field of faint dots in both looks. Nothing moves until the visitor does.
@@ -318,7 +226,7 @@
       tile.width = tile.height = size;
       const tctx = tile.getContext('2d');
       const img = tctx.createImageData(size, size);
-      /* The same specks on both sides of a crossing. */
+      /* The same specks every time. */
       let roll = 20261226;
       const random = () => {
         roll = (roll + 0x6D2B79F5) | 0;
@@ -518,19 +426,12 @@
       paint();
       if (ptr.want) wake();
     }
-    /* "from" is where the pointer and its light were, after a crossing. */
-    function start(from) {
+    function start() {
       readTheme();
       makeGrain();
-      if (from && !lessMotion.matches) {
-        const [x, y, lx, ly, glow, seen] = from;
-        Object.assign(ptr, { x, y, glow: Math.max(0, Math.min(1, glow)), seen: Boolean(seen), want: seen ? 1 : 0 });
-        Object.assign(lamp, { x: lx, y: ly });
-      }
       resize();
       window.addEventListener('resize', resize);
       if (lessMotion.matches) return;
-      if (ptr.glow > 0.004) wake();
 
       /* The pointer is at this place now. If it was already on the page, it came here through
          the water, or across the glass. */
@@ -555,8 +456,7 @@
       window.addEventListener('blur', gone);
     }
 
-    const pack = () => [ptr.x, ptr.y, lamp.x, lamp.y, ptr.glow, ptr.seen ? 1 : 0].map((v) => round(v, 1000));
-    return { start, repaint, pack };
+    return { start, repaint };
   })();
 
   /* ── The koi ────────────────────────────────────────────────────
@@ -946,34 +846,7 @@
       frame = requestAnimationFrame(loop);
     }
 
-    /* All the koi are at this moment: where, which way, how fast, and the path each has just swum. */
-    function pack() {
-      if (!here()) return null;
-      return {
-        time: round(time, 1000),
-        fish: fish.map((f) => [f.x, f.y, f.a, f.turn, f.speed, f.phase].map((v) => round(v, 1000))
-          .concat(f.trail.slice(0, 45).flatMap((q) => [round(q.x, 10), round(q.y, 10)]))),
-        pellets: pellets.map((p) => [round(p.x), round(p.y), round(p.age)]),
-        ripples: ripples.map((r) => [round(r.x), round(r.y), round(r.age)]),
-      };
-    }
-    /* Take that back, and swim on for as long as the crossing took. */
-    function unpack(from, seconds) {
-      time = from.time;
-      fish = SPECS.map((spec, i) => {
-        const [x, y, a, turn, speed, phase, ...path] = from.fish[i];
-        const f = makeFish(spec, within(x, -60, W + 60), within(y, -60, H + 60), a, STARTS[i][3]);
-        const trail = [];
-        for (let k = 0; k + 1 < path.length; k += 2) trail.push({ x: path[k], y: path[k + 1] });
-        return Object.assign(f, { turn, speed: within(speed, 0, 80), phase, trail });
-      });
-      pellets = from.pellets.map(([x, y, age]) => ({ x: within(x, shore, W - shore), y: within(y, shore, H - shore), age: Math.max(0, age) }));
-      ripples = from.ripples.map(([x, y, age]) => ({ x, y, age: Math.max(0, age) }));
-      for (let left = seconds; left > 0.001; left -= 1 / 60) tick(Math.min(left, 1 / 60));
-    }
-
-    /* "from" and "seconds" are what pack made and how long ago, after a crossing. */
-    function arrive(from, seconds) {
+    function arrive() {
       if (leaving) {              /* called back while on their way out */
         clearTimeout(leaving);
         leaving = 0;
@@ -988,15 +861,12 @@
         readTheme();
         sized = '';
         fit();
-        if (from) unpack(from, seconds);
-        else {
-          time = Math.random() * 600;
-          fish = SPECS.map((spec, i) => {
-            const [x, y, a, seed] = STARTS[i];
-            return makeFish(spec, x * W, y * H, a, seed);
-          });
-          for (let i = 0; i < 240; i++) tick(1 / 30);   /* start mid-swim, not in three straight lines */
-        }
+        time = Math.random() * 600;
+        fish = SPECS.map((spec, i) => {
+          const [x, y, a, seed] = STARTS[i];
+          return makeFish(spec, x * W, y * H, a, seed);
+        });
+        for (let i = 0; i < 240; i++) tick(1 / 30);   /* start mid-swim, not in three straight lines */
         draw();
         window.addEventListener('resize', fit);
         /* The layer's own box can change with no word from the window: the stylesheet arriving
@@ -1009,11 +879,9 @@
         if (document.readyState !== 'complete') window.addEventListener('load', settle, { once: true });
         document.addEventListener('visibilitychange', swim);
         lessMotion.addEventListener('change', swim);
-        if (from) canvas.style.transition = 'none';   /* they were here already: no fade */
-        else void canvas.offsetWidth;    /* so they fade in from nothing */
+        void canvas.offsetWidth;    /* so they fade in from nothing */
       }
       canvas.classList.add('in');
-      if (from) { void canvas.offsetWidth; canvas.style.transition = ''; }
       swim();
     }
     /* They fade out, and then their layer is taken away. */
@@ -1071,7 +939,7 @@
       draw();
     }
 
-    return { arrive, leave, here, landing, feed, repaint, under, pack };
+    return { arrive, leave, here, landing, feed, repaint, under };
   })();
 
   /* ── Letters that decode themselves ─────────────────────────── */
@@ -1100,11 +968,11 @@
     /* The first characters are in place before the word is painted. */
     step(t0);
   }
-  function decodes(el, quiet) {
+  function decodes(el) {
     /* Not the places that wait unseen in "shelf": a copy printed from one that was still
        unscrambling would stay scrambled. */
     $$('[data-scramble], .sf .hl', el).filter((n) => !n.closest('#shelf')).forEach((n) => {
-      if (!quiet) scramble(n, 1100);
+      scramble(n, 1100);
       n.addEventListener('pointerenter', () => scramble(n, 600));
     });
   }
@@ -1893,16 +1761,7 @@
       pond.feed(x, y);
     }
 
-    /* Which one was asked for and where its drifting has got to, and that put back, whole. */
-    const pack = () => (wanted ? [wanted, round(clock)] : null);
-    function unpack([name, t], seconds) {
-      wanted = name;
-      if (currentTheme() !== 'light') return;
-      open(name, true);
-      clock = t + seconds;
-      if (name === 'lily') { drift(); paint(); }
-    }
-    return { arrive, leave, here, repaint, tap, pack, unpack };
+    return { arrive, leave, here, repaint, tap };
   })();
 
   /* ── The terminal ───────────────────────────────────────────────
@@ -1941,8 +1800,6 @@
     ['clear', 'wipe the screen'],
     ['home', 'back to the start'],
   ];
-  /* Every other word that does something (see commands). */
-  const MORE = ['help', 'whoami', 'who', 'projects', 'open', 'cd', 'cat', 'tide', 'frost', 'ice', 'lily', 'sudo', 'exit'];
   /* Every line a command can answer with, and its colour. "%" is where the visitor's own word goes. */
   const SAID = {
     visitor: ['visitor', ''],
@@ -1974,28 +1831,7 @@
     const name = tidy(words.trim().toLowerCase()).replace(/[\s-]+/g, ' ');
     return PLACES.some(([place]) => place === name) ? name : ALSO.get(name) || '';
   }
-  /* Whether these are words of the page's own: a place, a command, or a command and a place. Only such
-     words cross to the other site. */
-  function known(text) {
-    if (!/^[ -~]{1,60}$/.test(text)) return false;
-    const [first, ...rest] = text.toLowerCase().split(/ +/), name = tidy(first);
-    if (placeCalled(text)) return true;
-    if (!rest.length) return MORE.includes(name) || EXTRAS.some(([word]) => word === name);
-    return ['open', 'cd', 'cat'].includes(name) && (['~', '/'].includes(rest.join(' ')) || Boolean(placeCalled(rest.join(' '))));
-  }
-  /* The same words if they are known, else the first of them if that is, else nothing. */
-  const plain = (text) => [text, text.split(/\s+/)[0]].find(known) || '';
-
-  /* Whether these letters begin one of the page's own words. What is being typed crosses only if they do. */
-  function begins(text) {
-    if (text === '') return true;
-    if (!/^[ -~]{1,60}$/.test(text)) return false;
-    const start = text.toLowerCase(), places = [...PLACES.map(([name]) => name), ...ALSO.keys()];
-    return [...places, ...EXTRAS.map(([name]) => name), ...MORE, ...['open', 'cd', 'cat'].flatMap((first) => places.map((name) => first + ' ' + name))]
-      .some((name) => name.startsWith(start));
-  }
-
-  function terminal(from) {
+  function terminal() {
     const intro = $('#intro'), log = $('#log'), form = $('#prompt'), input = $('#cmd'), keys = $('.keys');
     if (!log || !form || !input) return;
     const typed = $('.typed', form), typedA = $('#typed-a'), typedB = $('#typed-b'), cursor = $('#cursor');
@@ -2003,9 +1839,7 @@
     const names = [...PLACES, ...EXTRAS].map(([name]) => name).concat('help', 'whoami', ...ALSO.keys());
     const past = [];
     let at = 0, entry = null, shown = '', tapping = false;
-    let quiet = false;                  /* while the page is being redrawn after a crossing */
-    const made = new WeakMap();         /* what each printed entry is made of, to redraw it from */
-    const note = (...part) => { if (made.has(entry)) made.get(entry).parts.push(part); };
+    let place = '';                     /* the place the address names */
 
     const SVG = 'http://www.w3.org/2000/svg';
     const el = (tag, cls, text) => {
@@ -2026,8 +1860,7 @@
       return svg;
     }
     /* One of the lines in SAID. */
-    const say = (name, word = '…') => {
-      note('say', name);
+    const say = (name, word = '') => {
       const [text, cls] = SAID[name];
       return entry.appendChild(el('p', 'line' + (cls ? ' ' + cls : ''), text.split('%').join(word)));
     };
@@ -2035,7 +1868,7 @@
     function row(name, note) {
       const line = el('div', 'row');
       const a = el('a', '', name);
-      a.href = crossing.home(name);
+      a.href = addressOf(name);
       a.dataset.cmd = name;
       line.append(a, el('span', 'dim', note));
       return entry.appendChild(line);
@@ -2044,7 +1877,6 @@
        without ids, which belong to the one in "shelf". A picture keeps its id as its name, for
        the key that shows it (see pick). A place marked wide takes the whole column. */
     function print(name) {
-      note('print', name);
       const from = shelf.get(name), box = el('div', 'printout');
       Array.from(from.cloneNode(true).children).forEach((child) => {
         if (!child.classList.contains('cmdline')) box.appendChild(child);
@@ -2055,7 +1887,7 @@
       });
       if (from.classList.contains('wide')) entry.classList.add('wide');
       entry.appendChild(box);
-      decodes(box, quiet);
+      decodes(box);
       shown = name;
     }
     /* An app's pictures: a key under them shows its picture in place, marks itself, and gives
@@ -2102,24 +1934,21 @@
 
     const commands = {
       help() {
-        note('help');
         PLACES.forEach(([name, about]) => row(name, about));
         EXTRAS.forEach(([name, about]) => row(name, about));
       },
       /* The same list as at the top of the page. */
       ls() {
-        note('ls');
         const list = el('div', 'ls');
         $$('#places > .row').forEach((line) => list.appendChild(line.cloneNode(true)));
         entry.appendChild(list);
       },
       whoami() {
-        note('whoami');
         const top = $('#top');
         const line = el('p', 'headline');
         Array.from($('.headline', top).childNodes).forEach((n) => line.appendChild(n.cloneNode(true)));
         entry.append(line, $('.counts', top).cloneNode(true));
-        decodes(line, quiet);
+        decodes(line);
       },
       who() {
         say('visitor');
@@ -2127,8 +1956,8 @@
       },
       projects() { ['stonefold', 'mail', 'otto', 'books', 'sip'].forEach(print); shown = 'projects'; },
       open(...words) {
-        const said = tidy(words.join(' ')), place = placeCalled(said);
-        if (place) print(place);
+        const said = tidy(words.join(' ')), wanted = placeCalled(said);
+        if (wanted) print(wanted);
         else if (!said || said === '~') return commands.home();
         else say('nowhere', said);
         return undefined;
@@ -2195,98 +2024,25 @@
     }
     /* The address follows the place on show, so the page can be linked to with it open.
        Nothing is stored: the address is all there is. */
-    let waits = Boolean(from), due = null;
-    function address(place) {
-      /* Just after a crossing it waits until the page has loaded: a browser still loading looks for
-         the part the address names, and would take the cursor out of the prompt. */
-      if (waits) { due = place; return; }
-      try {
-        if (place === crossing.side) place = '';   /* the whole of an app's own address is that app's */
-        history.replaceState(null, '', place ? '#' + place : location.pathname + location.search);
-      } catch (err) { /* A browser that won't: the address just stays as it was. */ }
-    }
-
-    if (waits) {
-      const loaded = () => setTimeout(() => { waits = false; if (due !== null) address(due); }, 0);
-      if (document.readyState === 'complete') loaded();
-      else window.addEventListener('load', loaded, { once: true });
+    function address(name) {
+      place = name;
+      moveTo(name);
     }
 
     /* A new entry, with the command that made it. */
     function begin(text, cls) {
       entry = el('section', cls);
-      made.set(entry, { text, parts: [] });
       const echo = el('p', 'cmdline');
-      echo.append(mark(), document.createTextNode(' ' + (text || '…')));
+      echo.append(mark(), document.createTextNode(' ' + text));
       entry.appendChild(echo);
     }
 
-    /* The place the address will name once these words have run ('' for none), or null if they
-       leave the address as it is. It says which of the addresses they run on. */
-    function headedFor(text) {
-      const [first, ...rest] = text.toLowerCase().split(/\s+/);
-      const place = placeCalled(text) || placeCalled(first);
-      if (place) return place;
-      const name = tidy(first);
-      if (name === 'home' || name === 'clear') return '';
-      if (name === 'projects') return name;
-      if (name === 'open' || name === 'cd' || (name === 'cat' && rest.length)) {
-        const said = tidy(rest.join(' '));
-        return placeCalled(said) || (!said || said === '~' ? '' : null);
-      }
-      return null;
-    }
-    /* The things that beat in time: the dots and the cursor. */
-    const beats = () => [$('#top .pulse'), cursor, ...$$('.pulse, .sf .counts .dot', log)];
-    /* A command as it crosses: as typed if its words are all the page's own, else what it comes to. */
-    function crossed(text) {
-      if (known(text)) return text;
-      const own = plain(text), place = headedFor(text);
-      return place || (place === '' && tidy(own) !== 'clear' ? 'home' : own);
-    }
-    /* All the page shows, for the other site to draw again, and the words that lead there. */
-    function pack(atOnce) {
-      const row = $('.keys-in');
-      let places = 0;   /* the newest entries, up to as many places as a state may hold */
-      const entries = Array.from(log.children).filter((n) => made.has(n)).slice(-40).reverse()
-        .filter((n) => (places += made.get(n).parts.filter(([kind]) => kind === 'print').length) <= crossing.most).reverse();
-      return {
-        run: waiting.map(crossed),
-        begun: begins(input.value) ? input.value : '',
-        once: atOnce ? 1 : 0,
-        intro: intro.hidden ? 0 : 1,
-        focus: document.activeElement === input ? 1 : 0,
-        top: round(form.getBoundingClientRect().top),
-        keys: row ? Math.round(row.scrollLeft) : 0,
-        log: entries.map((n) => {
-          const { text: said, parts } = made.get(n), prints = $$('.printout', n);
-          return [plain(said), parts.map((part) => {
-            if (part[0] !== 'print') return part;
-            const on = $('.win .card.on', prints.shift());
-            return on ? [...part, on.dataset.pic] : part;
-          })];
-        }),
-        past: past.filter(known).slice(-30),
-        beats: beats().slice(0, 100).map((n) => {
-          const run = n && n.getAnimations()[0];
-          return run && run.currentTime != null ? Math.round(run.currentTime) : -1;
-        }),
-        ptr: backdrop.pack(),
-        koi: pond.pack(),
-        cover: cover.pack(),
-      };
-    }
-    /* The apps' pictures that are on screen now. */
-    const onScreen = () => $$('.win img', log).filter((img) => {
-      const box = img.getBoundingClientRect();
-      return box.width && box.bottom > 0 && box.top < window.innerHeight;
-    });
-    /* The picture each app opens with, fetched from this site while its name is being typed, so that
-       it is here at once on the way back. */
+    /* The picture each app opens with, fetched while its name is being typed, so that it is here
+       when the app is printed. */
     const firsts = new Map();
-    function fetchFirst(place) {
-      const section = shelf.get(place);
-      if (!section || firsts.has(place)) return;
+    function fetchFirst(name) {
+      const section = shelf.get(name);
+      if (!section || firsts.has(name)) return;
       const shot = ' .shot-' + lookName() + ' img';
       const img = (window.matchMedia('(min-width: 60rem)').matches && $('.first-mac' + shot, section)) || $('.first-phone' + shot, section);
       if (!img) return;
@@ -2294,92 +2050,23 @@
       first.sizes = img.sizes;
       first.srcset = img.srcset;
       first.src = img.src;
-      firsts.set(place, first);
+      firsts.set(name, first);
     }
-    /* The names of the pictures the other site is about to show, for it to ask for early: the picture's
-       own name, with its app's in front unless that is Stonefold (see early.js). */
-    const pictures = (place) => [...onScreen(), ...(firsts.has(place) ? [firsts.get(place)] : [])]
-      .map((img) => /(?:\/(books|sip))?\/([\w-]+)\.jpg$/.exec(img.currentSrc)).filter(Boolean)
-      .map(([, app, name]) => (app ? app + '-' : '') + name)
-      .filter((name, i, all) => all.indexOf(name) === i).slice(0, 3);
-
-    /* Draw it again as it was, with nothing moving in, and then run the words that brought us. */
-    function unpack(from) {
-      quiet = true;
-      intro.hidden = !from.intro;
-      for (const [said, parts] of from.log) {
-        begin(said, 'entry printed still');
-        for (const [kind, name, picture] of parts) {
-          if (kind === 'say') say(name);
-          else if (kind === 'print') {
-            print(name);
-            const key = picture && $$('.set a', entry.lastChild).find((n) => n.getAttribute('href') === '#' + picture);
-            if (key) pick(key, true);
-          } else commands[kind]();
-        }
-        log.appendChild(entry);
-      }
-      shown = '';
-      quiet = false;
-      past.push(...from.past);
-      at = past.length;
-      input.value = from.begun;
-      const row = $('.keys-in');
-      if (row) row.scrollLeft = from.keys;
-      if (from.focus && finePointer.matches) input.focus({ preventScroll: true });
-      sync();
-      /* The prompt goes back to the height it was at in the window, and the rest with it. */
-      window.scrollTo({ top: window.scrollY + form.getBoundingClientRect().top - from.top, behavior: 'instant' });
-      onScreen().forEach((img) => { img.loading = 'eager'; img.decoding = 'sync'; });
-      const late = crossing.since(from.at) * 1000;
-      beats().forEach((n, i) => {
-        const beat = n && n.getAnimations()[0];
-        if (beat && from.beats[i] >= 0) beat.currentTime = from.beats[i] + late;
-      });
-      from.run.forEach((text) => perform(text, from.once));
-    }
-
-    /* The commands given since the other site was asked for. Until it answers, this page is still the
-       one on the screen, so whatever is done to it then has to go along (see again). */
-    let waiting = [];
     function run(raw, atOnce) {
       const text = raw.trim().slice(0, 60);
       if (!text) return;
-      waiting.push(text);
-      again(atOnce);
-    }
-    /* Go where the last of them that names a place belongs, with the page as it is now. */
-    function again(atOnce) {
-      if (!waiting.length) return;
-      waiting = waiting.slice(-8);
-      const place = waiting.map(headedFor).filter((name) => name !== null).pop();
-      if (crossing.leads(place)) {
-        crossing.go(pack(atOnce), pictures(place), place);
-        return;
-      }
-      if (crossing.leaving()) {
-        crossing.go(pack(atOnce), pictures());
-        return;
-      }
-      crossing.stay();
-      waiting.splice(0).forEach((text) => perform(text, atOnce));
-    }
-    /* Back on this page after all (it was kept by the browser): nothing waits any more. */
-    window.addEventListener('pageshow', (e) => { if (e.persisted) { crossing.stay(); waiting = []; } });
-
-    function perform(text, atOnce) {
       begin(text, 'entry printed');
-      if (text && past[past.length - 1] !== text) past.push(text);
+      if (past[past.length - 1] !== text) past.push(text);
       at = past.length;
       shown = '';
 
       const [first, ...rest] = text.toLowerCase().split(/\s+/);
-      const name = tidy(first), place = placeCalled(text) || placeCalled(first);
+      const name = tidy(first), wanted = placeCalled(text) || placeCalled(first);
       let wiped = false;
-      if (place) print(place);
+      if (wanted) print(wanted);
       else if (Object.prototype.hasOwnProperty.call(commands, name)) wiped = commands[name](...rest) === 'wiped';
       else {
-        say('lost', first || undefined);
+        say('lost', first);
         say('tryhelp');
       }
       if (!wiped) {
@@ -2418,9 +2105,8 @@
         if (text !== typing && next[next.length - 1] !== text && next.length < 4) next.push(text);
         return;
       }
-      const place = headedFor(text);
-      if (crossing.leads(place)) fetchFirst(place);
-      if (lessMotion.matches || waiting.length) {
+      fetchFirst(placeCalled(text));
+      if (lessMotion.matches) {
         input.value = '';
         sync();
         run(text);
@@ -2455,7 +2141,6 @@
     input.addEventListener('input', () => {
       sync(true);
       showPrompt(true);   /* typing with the prompt out of sight brings it back */
-      again();
     });
     /* A phone's keyboard comes up over the page, and Safari leaves the prompt behind it until a
        letter is typed. So when a keyboard's worth of the page goes out of sight while the prompt is
@@ -2496,7 +2181,6 @@
       if (key) {
         e.preventDefault();
         pick(key);
-        again();
         return;
       }
       const named = target.closest('[data-cmd]');
@@ -2509,7 +2193,7 @@
       if (target.closest('a, button, input, pre') || String(window.getSelection())) return;
       /* A click or tap on empty screen drops a pellet for the koi, if they are there. On ice or
          among lily pads it does a little more (see cover). */
-      if (!target.closest('.keys')) { cover.tap(e.clientX, e.clientY); again(); }
+      if (!target.closest('.keys')) cover.tap(e.clientX, e.clientY);
       /* With a mouse it also puts the cursor in the prompt, as a terminal would. Not on a phone,
          where it would throw the keyboard up at every touch. */
       if (finePointer.matches) input.focus({ preventScroll: true });
@@ -2544,7 +2228,7 @@
       if (name) run(name);
       else pictured();
     });
-    /* An app's own site opens as this one does, with the app printed below the list, as if its name
+    /* An app's address opens as the top one does, with the app printed below the list, as if its name
        had just been typed. It opens at the top. Only a link to the app itself, to Stonefold's price or
        to one of the app's pictures brings that into sight. */
     function openWith(app) {
@@ -2553,26 +2237,26 @@
       log.appendChild(entry);
       past.push(app);
       at = past.length;
+      place = app;
       if (location.hash === '#' + app || (app === 'stonefold' && location.hash === '#price')) settle(() => show(entry, true));
       else pictured();
-      if (!asked() || asked() === app) address('');
+      if (!asked() || asked() === app) address(app);
     }
-    /* An old link there to one of the pictures (/#picture-mac-3) shows that picture. */
+    /* A link to one of an app's pictures (/stonefold/#picture-mac-3) shows that picture. */
     function pictured() {
       const win = $$('.win', log).pop(), key = win && $$('.set a', win).find((n) => n.getAttribute('href') === location.hash);
-      if (!crossing.side || !key) return;
+      if (!key) return;
       pick(key, true);
       settle(() => { if (win.getBoundingClientRect().bottom > inSight()) show(win, true); });
-      address('');
+      address(place);
     }
     /* Now, and again once the stylesheet is surely here (see below). */
     function settle(see) {
       see();
       if (document.readyState !== 'complete') window.addEventListener('load', see, { once: true });
     }
-    if (from) unpack(from);
-    else if (crossing.side) openWith(crossing.side);
-    if (!from && asked()) {
+    if (opened) openWith(opened);
+    if (asked()) {
       run(asked(), true);
       /* Safari can run this script before the stylesheet has arrived, so the place was just put
          in sight by measures that were not yet true (a long place ended up scrolled past its own
@@ -2617,41 +2301,17 @@
   }
 
   /* ── Go ─────────────────────────────────────────────────────── */
-  function begin(from) {
-    root.classList.remove('crossing');
-    if (themeMeta) themeMeta.content = currentTheme() === 'light' ? '#f4f6f9' : '#090b0f';
-    const seconds = from ? crossing.since(from.at) : 0;
-    backdrop.start(from && from.ptr);
-    /* Anyone who asks for less motion gets no koi until they type it. Nor does a visit that begins on
-       Stonefold's own site (since 2026-12-30): there the page asks a price, and trust with a budget,
-       and the koi swam over both. Typing koi calls them there as anywhere. A visitor who comes over
-       from another of the sites keeps the koi they had, so a crossing still shows no change. */
-    const calm = lessMotion.matches || crossing.side === 'stonefold';
-    if (from ? from.koi : !calm) pond.arrive(from && from.koi, seconds);
-    if (from && from.cover) cover.unpack(from.cover, seconds);
-    systemLight.addEventListener('change', paintTheme);
-    decodes(document, Boolean(from));
-    terminal(from);
-    copyButtons();
-  }
-  /* Should anything go wrong while it is drawn, the page is asked for afresh, with no state. */
-  function redraw(from) {
-    try { begin(from); } catch (err) { location.reload(); }
-  }
-  const sent = 'crossed' in window, from = crossing.read(), sheet = $('link[rel="stylesheet"]');
-  /* A state that wasn't right leaves nothing behind, its look included: the page is asked for afresh. */
-  if (sent && !from && !location.hash) location.reload();
-  else if (!from) {
-    /* At /p3rk5/ on Stonefold's site early.js has just asked for its Home: nothing to draw. */
-    if (!crossing.side || location.pathname === '/') begin(null);
-  } else if (sheet.sheet) redraw(from);
-  /* After a crossing, the page is drawn once the stylesheet is here: Safari can run this before it
-     has come, and then every measure is wrong. Should it fail, the page is drawn without it when all
-     the rest has loaded. */
-  else {
-    let drawn = false;
-    const draw = () => { if (!drawn) { drawn = true; redraw(from); } };
-    sheet.addEventListener('load', draw);
-    window.addEventListener('load', draw);
-  }
+  /* A link made to carry the page between the apps' old sites (until 2026-12-30) means nothing here. A
+     browser's history may still hold one. */
+  if (location.hash.startsWith('#p1=')) moveTo(opened);
+  paintMeta();
+  backdrop.start();
+  /* Anyone who asks for less motion gets no koi until they type it. Nor does a visit that begins at
+     Stonefold's address (since 2026-12-30): there the page asks a price, and trust with a budget, and
+     the koi swam over both. Typing koi calls them there as anywhere. */
+  if (!lessMotion.matches && opened !== 'stonefold') pond.arrive();
+  systemLight.addEventListener('change', paintTheme);
+  decodes(document);
+  terminal();
+  copyButtons();
 })();

@@ -1,34 +1,68 @@
 # p3rk5.com
 
-The source of [p3rk5.com](https://p3rk5.com): one page, no build step.
+The source of [p3rk5.com](https://p3rk5.com) and of its apps' pages. Plain files, no build step.
 
-- `index.html`, `styles.css`, `script.js` and the short `early.js` are the whole page. The logo is drawn inside `index.html` and takes its colours from `styles.css`.
+| Address | What it is |
+| --- | --- |
+| `/` | the front page |
+| `/stonefold/`, `/stonefoldmail/`, `/otto/`, `/thebooksikeep/`, `/timetosip/` | the same page, with that app already printed below the list |
+| `/stonefold/guide/` | Stonefold's guide |
+| `/stonefold/`, `/thebooksikeep/` and `/timetosip/`, each with `privacy/` and `support/` | those apps' privacy and support pages |
+| `/koi/` | a calm koi pond on a page of its own; nothing links to it |
+
+Until 2026-12-30 Stonefold, The Books I Keep and Time to Sip had sites of their own, stonefoldapp.com, thebooksikeep.com and timetosip.com. Those addresses now only lead here, each from a small repository of its own. They have to stay: Stonefold's app and its page in the App Store link to them.
+
+## The front page
+
+- `index.html`, `styles.css`, `script.js` and the short `look.js` are the whole page. The logo is drawn inside `index.html` and takes its colours from `styles.css`.
 - The page is one terminal. Each place (`stonefold`, `mail`, `otto`, `books`, `sip`, `contact`, `privacy`) is a section in `index.html` that is printed under the prompt when its name is typed or tapped. With scripts off, every section shows, in order. To add a place, follow the note at the top of `<main>` in `index.html`.
-- Five of the places are apps: Stonefold: Budget & Planner (`stonefold`), Stonefold: Mail (`mail`), Otto, The Books I Keep (`books`) and Time to Sip (`sip`). Each has a colour of its own in `styles.css`, worn by its name in the list and by the dot and links in its section. Their icons are drawn once inside `index.html`, from the apps' own drawings. In the list, an app's logo opens the app, as its name does. An app's full name can be typed too, and `code` opens Otto, where its source is (see `ALSO` in `script.js`).
-- Three of the apps have sites of their own: [stonefoldapp.com](https://stonefoldapp.com), [thebooksikeep.com](https://thebooksikeep.com) and [timetosip.com](https://timetosip.com). They are the lines in `SITES` in `script.js`, and again in `check.py`.
-- stonefoldapp.com's Home is this same page, with Stonefold already printed below the list of places. It opens at the top, as this one does; only a link to Stonefold itself (`/#stonefold`), its price or a picture goes straight there. So Stonefold's section is written here, once: the headline, the price, both paragraphs, the Guide button with two small keys (that site's own privacy page, named "app privacy" so nobody takes it for the `privacy` key below, and its support page), and the pictures with their keys, in both looks. The pictures are copies of that site's, in `pictures/stonefold/`, and must stay the same. The section's look is the block "Stonefold's Home" in `styles.css`, and `script.js` works its picture keys and its links to a picture (`stonefoldapp.com/#picture-mac-3`). An `<img>` there has `loading` and `sizes` ahead of `srcset` on purpose: the other way round, printing the section fetched all 32 pictures instead of one.
-- The Homes of thebooksikeep.com and timetosip.com are made the same way, each from its app's section here (`books` and `sip`), in the app's own colour and with a small drawing ("The Homes of The Books I Keep and Time to Sip" in `styles.css`). They have two small keys, "app privacy" and "support", and no price or App Store button until the owner says so. Their pictures are kept here, in `pictures/books/` and `pictures/sip/`. A picture's id and its key start with its app's name (`picture-sip-iphone-today`). Every site serves the pictures of all three apps, since any of them can be on the page when someone crosses.
-- Apple's App Store badge was in Stonefold's section for about an hour on 2026-12-29, and is off until version 1.0.1 of the app is out. To put it back, revert the commit "The App Store button comes off until 1.0.1 is out" here and in stonefoldapp.com's repo, whose README has the steps, and publish that site first.
-- Choosing one of the three really goes to its own site, from here or from another of them, while the page looks as if nothing happened, and choosing anything else there comes back here the same way (see "Crossing" in `script.js`). All the page shows is packed in the link after the `#`, which browsers don't send to a server. Anyone can write such a link, so it holds only command words and lines the script knows, and numbers, each checked; anything else is thrown away whole, and an entry made of a visitor's own words reads "…" on the other side.
-  - **To turn it off:** `const CROSS = true;` becomes `false` in `script.js`. Every app then shows in place, on p3rk5.com. The apps' sites still open as this page; once the change is written there too, everything shows in place there as well. To leave out one site only, take its line out of `SITES` in both files.
-  - **Reload** on p3rk5.com shows the place in the address, as always; on an app's site it shows that site's Home afresh. **Back** leaves the page, as it did when there was one address: a crossing takes the last one's place in the browser's history and adds no step. With no network, everything shows in place. A command given, or one begun, while the other site is still loading goes along; if it belongs on the first site after all, that page is loaded again with both.
-  - **The apps' Homes and their files** are made from the files here and never edited there: `python3 check.py --write-copy <that site's folder> …` writes them, for as many sites as are named (stonefoldapp.com's is its `docs` folder), with the few changes listed in `site_there` in `check.py`. Only the lines in that Home's head from its title to its canonical link belong to that site, and they are left as they are. The page's script and stylesheet are in that site's `/p3rk5/` folder (on stonefoldapp.com with the page once more for old links, which leads to Home). After any change to the page, write all three again, pin it in stonefoldapp.com's `scripts/check.py`, publish those sites first and this one last.
-  - `early.js` must stay after the stylesheet in the head. Ahead of it, Safari sometimes drew an empty page for an instant.
-- Three koi swim behind the page, drawn by `script.js` on a layer of their own. Typing `koi` sends them off and calls them back, and a tap on empty screen feeds them. For anyone who asks for less motion they stay away unless asked for, and then hold still. On a visit that begins at stonefoldapp.com they also stay away until `koi` is typed; a visitor who comes over from another of the sites keeps the koi they had.
+- Five of the places are apps: Stonefold: Budget & Planner (`stonefold`), Stonefold: Mail (`mail`), Otto, The Books I Keep (`books`) and Time to Sip (`sip`). Each has a colour of its own in `styles.css`, worn by its name in the list and by the dot and links in its section. Their icons are drawn once inside `index.html`, from the apps' own drawings. An app's full name can be typed too, and `code` opens Otto, where its source is (see `ALSO` in `script.js`).
+- Stonefold, The Books I Keep and Time to Sip have a whole section each: a headline, a few words, keys to the app's own pages, and pictures in both looks with their keys (`pictures/`). Stonefold's look is the block "Stonefold's Home" in `styles.css`, the other two's is the block after it. An `<img>` there has `loading` and `sizes` ahead of `srcset` on purpose: the other way round, printing the section fetched all 32 pictures instead of one.
+- Three koi swim behind the page, drawn by `script.js` on a layer of their own. Typing `koi` sends them off and calls them back, and a tap on empty screen feeds them. For anyone who asks for less motion they stay away unless asked for, and then hold still. On a visit that begins at `/stonefold/` they also stay away until `koi` is typed.
 - Typing `ice` or `lily` in the light look lays one of two things on the pond, drawn by `script.js` on a layer of its own over the koi: thin ice that grows in from the window's edges, under which a koi is a shadow and which a tap cracks, or lily pads and blossoms that drift, hide the koi under them and are nudged by the ripple a tap sends out. One at a time, the same every time. Typed again, or after `home`, it goes. They are for the light look only: typed in the dark one they turn the page light first, and they step out whenever the page is dark. For anyone who asks for less motion they hold still.
-- `favicon.svg`, `favicon-32.png` and `apple-touch-icon.png` are the site's icon. `og.png` is the picture shown when the address is shared.
-- `koi/index.html` is a separate calm koi pond page at p3rk5.com/koi/, one self-contained file. It keeps the screen awake while it is open, with the Screen Wake Lock and a tiny silent video. Nothing on the main page links to it.
-- `CNAME` tells GitHub Pages the site's address. `.nojekyll` tells it to serve the files as they are.
 
-The page sets no cookies, runs no analytics, stores nothing in the browser and loads nothing from other sites.
-Its Content-Security-Policy refuses anything that is not one of its own files.
+## An address for each app
 
-To look at it on your own machine:
+- Choosing an app changes the address and the tab's title in place: nothing is loaded, nothing moves, and Back still leaves the page, as if there were one address. `APPS` in `script.js` has each app's address and title, and `APPS` in `check.py` has the same list.
+- `stonefold/index.html` and the other four are **made from `index.html`** and never edited, but for the lines in the head from `<title>` to the canonical link: those say what the page is to a search engine and in a link preview, and are written there. After any change to `index.html`, run `python3 check.py --write-pages`. It writes the five pages, `sitemap.xml` and the words of the guide's search again.
+- So every address in `index.html`, `styles.css` and `script.js` starts with a `/`.
+- Older links still work: `/#stonefold`, `/stonefold/#price`, and a link to one picture (`/stonefold/#picture-mac-3`).
+- The three apps with pages of their own remember the light or dark look, as one word in the browser (`look.js` on the page itself, `pages/theme.js` on their other pages). The front page, Mail and Otto keep nothing. `look.js` must stay after the stylesheet in the head: ahead of it, Safari sometimes drew an empty page for an instant.
+- To add an app: its section and its row in `index.html`, its line in `APPS` in both files, and a folder with an `index.html` that holds only the lines from `<title>` to the canonical link; then `--write-pages`.
+
+## The apps' other pages
+
+- `pages/` is what they share: `frame.css` (the column, the first line, the footer, the row of keys, both looks), `backdrop.js` (the moving dots) and `theme.js` (the `theme` key). `front.css` is p3rk5's own colour, for `404.html`.
+- `stonefold/styles.css`, `thebooksikeep/site.css` and `timetosip/site.css` are each app's own look. Stonefold's pages use its own stylesheet alone, with one small font.
+- The guide's search is `stonefold/guide/search.js`. The words it reads are in `search-index.js`, made from the guide: after changing the guide, run `python3 check.py --write-pages`, which writes it again.
+- The privacy and support pages describe the apps. When an app changes what it stores, sends or asks for, change its page first, with the date at the top.
+- What may be said about Stonefold, and how its pages are written, is in `CLAUDE.md`.
+- Each app's folder has its own icons and its own `og.png`, the picture shown when its address is shared. Mail and Otto wear p3rk5's.
+
+## Apple's App Store button
+
+Apple's badge was in Stonefold's section for about an hour on 2026-12-29, and is off until version 1.0.1 of the app is out. Putting it back is now one change in this repository, on the owner's word. The commit "The App Store button comes off until 1.0.1 is out" (9fff771) took it off. The page has changed since, so put its lines back by hand rather than reverting it:
+
+1. `git checkout 9fff771^ -- app-store-badge.svg`
+2. In `index.html`, the badge's link ahead of the Guide button, with `src="/app-store-badge.svg"`, and the line of trademarks under the pictures; in `styles.css`, the rules for `.store` and `.credit`. `git show 9fff771` has them all.
+3. On `stonefold/guide/`, `stonefold/privacy/` and `stonefold/support/`, Apple's banner after the viewport line: `<meta name="apple-itunes-app" content="app-id=6840405495">`.
+4. In `checks/stonefold.py`, the rule "no page names or links the store until 1.0.1 is out". The rules for the badge that stood in its place are in stonefoldapp.com's repository, commit 77f072b, `scripts/check.py`.
+5. `python3 check.py --write-pages`, then `python3 check.py`.
+
+## Before publishing, and after
+
+```
+python3 check.py
+```
+
+It looks for anything loaded from another site, anything kept in the browser that shouldn't be, leftover test code, links and pictures that lead nowhere, a page at an app's address that isn't `index.html`, colours that don't match or can't be read, and what each app's pages must and must not say. After publishing, `python3 check.py --live` also checks that p3rk5.com is serving these files. `python3 checks/stonefold.py --self-test` plants a fault for each of Stonefold's rules and sees that it is caught.
+
+To look at the site on your own machine, run this and open http://localhost:4173:
 
 ```
 python3 -m http.server 4173
 ```
 
-Then open http://localhost:4173.
+`CNAME` tells GitHub Pages the site's address, and `.nojekyll` to serve the files as they are. `404.html` is shown for an address that doesn't exist.
 
-Before publishing, run `python3 check.py`. It looks for script errors, anything loaded from another site, anything kept in the browser, leftover test code, light colours that don't match, and places that aren't wired up. It also reads the three apps' sites, so it needs the network, and fails if a Home there is not this page or if any picture file differs: `python3 check.py --there <folder> …` compares with folders instead, before those sites are published. After publishing, `python3 check.py --live` also checks that p3rk5.com is serving these files.
+No page sets a cookie, runs analytics or loads anything from another site, and each one's Content-Security-Policy refuses anything that is not one of the site's own files. The only thing ever kept in a browser is the look a reader chose, as one word, on the pages of the three apps that remember it.

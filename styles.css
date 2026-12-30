@@ -279,11 +279,7 @@ html:not(.js) .js-only { display: none !important; }
 html.js #shelf { display: none; }
 
 .printed { animation: print .3s cubic-bezier(.2, .8, .2, 1) both; }
-.printed.still { animation: none; }   /* it was on the page already, before a crossing */
-
-/* A page about to be drawn again after a crossing (see early.js) paints nothing yet. */
-html.crossing { background: var(--bg); }
-html.crossing body { display: none; }
+.printed.still { animation: none; }   /* the app whose address this is: part of the page as it opens */
 @keyframes print {
   from { opacity: 0; translate: 0 8px; }
   to { opacity: 1; translate: 0 0; }
@@ -449,7 +445,8 @@ html.crossing body { display: none; }
 .line.ok { color: var(--accent-2); }
 .line.err { color: var(--err); }
 
-h2 {
+/* At an app's own address its name is the page's first heading (h1). It looks as it does here. */
+h2, h1.app-head {
   font: 700 1.24rem/1.35 var(--mono);
   letter-spacing: -.02em;
 }
@@ -555,9 +552,9 @@ h2 {
 .foot a:hover { color: var(--text); }
 
 /* ───────── Stonefold's Home ─────────
-   Stonefold's section is also the Home of its own site, stonefoldapp.com, which serves this page and
-   this stylesheet. There its headline is the page's first heading (h1), here it is an h2. The sizes,
-   spaces and colours are the ones the rest of that site has.
+   Stonefold's section, which p3rk5.com/stonefold/ opens with. There its headline is the page's first
+   heading (h1), elsewhere it is an h2. The sizes, spaces and colours are the ones Stonefold's other
+   pages have (stonefold/styles.css).
    Widths: two columns from 960px, the Mac's pictures from 720px, the iPhone's alone below that. */
 .sf {
   display: grid;
@@ -692,7 +689,7 @@ h2 {
 .sf .card:is(:target, .on) { display: block; }
 .sf .card img { width: 100%; height: auto; }
 /* A picture reached from the keyboard: its ring is drawn inside the frame, which would cut off
-   one drawn round it. (On Stonefold's own site it is cut off.) */
+   one drawn round it. */
 .sf .shot:focus-visible { outline-offset: -3px; border-radius: 11px; }
 .sf .card.phone img { width: auto; max-width: 100%; height: auto; margin: 0 auto; }
 
@@ -985,7 +982,7 @@ h2 {
 }
 /* A little wider than the rest: this is where all the keys stop fitting. */
 @media (max-width: 830px) {
-  /* "theme" is the last key, at the right edge, as on stonefoldapp.com. Here the row is longer than the
+  /* "theme" is the last key, at the right edge, as on the apps' other pages. Here the row is longer than the
      screen, so that key stays put at the edge, in sight, and the others slide under it. Its shadows are
      the bar's own colour: they hide what passes behind it, out to the edge of the screen. */
   .keys button[data-cmd="theme"] {
@@ -1012,11 +1009,11 @@ h2 {
    because Safari won't type into one that can't be selected.) */
 @media (pointer: coarse) {
   body, .screen .headline, .screen .grad-line { -webkit-user-select: none; user-select: none; }
-  .screen :is(p, h2, h3, a, dt, dd, pre, .dim, .foot):not(.headline), .headline span, .sf h1, #cmd {
+  .screen :is(p, h2, h3, a, dt, dd, pre, .dim, .foot):not(.headline), .headline span, .sf h1, h1.app-head, #cmd {
     -webkit-user-select: text;
     user-select: text;
   }
-  .screen :is(p, h2:not(.headline), h3, .foot), .sf h1 { width: fit-content; }
+  .screen :is(p, h2:not(.headline), h3, .foot), .sf h1, h1.app-head { width: fit-content; }
   .row, .facts > div { justify-items: start; }
 
   /* Solid here, with no blur. Safari on an iPhone takes the colour behind the clock and behind its

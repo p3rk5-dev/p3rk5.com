@@ -1,0 +1,31 @@
+/* The not-found page's own part: p3rk5's blue, as on the front page. The frame is pages/frame.css. */
+
+:root {
+  --accent: #2c5bdc;
+  --word: #2349b0;
+  --glow-a: rgba(44, 91, 220, 0.09);
+  --glow-b: rgba(10, 143, 121, 0.05);
+  --ripple: 44, 91, 220;
+  --ripple-2: 10, 143, 121;
+}
+
+/* Tide twice, as in pages/frame.css. Keep the two the same. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --accent: #6d9bff;
+    --word: #6d9bff;
+    --glow-a: rgba(74, 122, 255, 0.12);
+    --glow-b: rgba(78, 225, 193, 0.06);
+    --ripple: 109, 155, 255;
+    --ripple-2: 78, 225, 193;
+  }
+}
+
+:root[data-theme="tide"] {
+  --accent: #6d9bff;
+  --word: #6d9bff;
+  --glow-a: rgba(74, 122, 255, 0.12);
+  --glow-b: rgba(78, 225, 193, 0.06);
+  --ripple: 109, 155, 255;
+  --ripple-2: 78, 225, 193;
+}
