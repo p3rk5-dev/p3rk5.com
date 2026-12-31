@@ -15,6 +15,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import NamedTuple
@@ -53,6 +54,36 @@ PICTURES = "pictures/"
 LOST = "404.html"
 OLD_SITES = r"(?:stonefoldapp|thebooksikeep|timetosip)\.com"   # they only lead here now
 MAIL = {"hello@p3rk5.com", "support@p3rk5.com"}
+# A comma, up to four words, then "and" or "or": how a list of three or more looks when its last comma is missing. These
+# look the same and are not such lists.
+SHORT_LIST = re.compile(r",\s+((?:(?!(?:and|or)\b)[^\s,.;:!?()]+\s+){1,4}(?:and|or))\s")
+NOT_LISTS = set("""
+Drank water and
+Where It Went and
+compare planned and
+for iPhone and
+in person or
+not us and
+on Today and
+on iPhone and
+on your devices and
+on your iPhone or
+open Settings and
+purchased or
+so we can’t promise or
+so your iPhone and
+the cleared and
+the light or
+then the day’s counts and
+today’s and
+touch and
+we receive your address and
+which keeps today and
+who runs this website and
+with each month’s total and
+with its picture and
+“tide” or
+""".strip().split("\n"))
 # In this folder, but not part of the site. (GitHub Pages serves them all the same.)
 NOT_PAGES = ("README.md", "CLAUDE.md", "check.py", "checks/", ".gitignore", ".nojekyll", "CNAME")
 
@@ -68,6 +99,7 @@ class Page(HTMLParser):
         self.loads, self.links, self.pictures, self.inline, self.policy = [], [], [], [], None
         self.meta, self.canonical, self.title = {}, None, ""
         self.section, self.words, self.section_words, self.inside, self.h1 = "", [], {}, "", []
+        self.attribute_words = []
         self.feed(text)
 
     def say(self, words):
@@ -111,6 +143,7 @@ class Page(HTMLParser):
         for name in ("alt", "aria-label"):
             if a.get(name):
                 self.say(a[name])
+                self.attribute_words.append(a[name])
 
     def handle_endtag(self, tag):
         self.inside = ""
@@ -266,6 +299,22 @@ def keeps_nothing():
     if f"/^\\/(?:{folders})\\//" not in look:
         bad.append(f"look.js should keep the look at {folders}, and nowhere else")
     return bad
+
+
+def lists_have_last_comma(pages):
+    """A list of three or more has a comma before its "and" or "or" (the owner, 2026-12-31): "iPhone, iPad, and Mac"."""
+    bad = []
+    for name, p in pages.items():
+        text = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", (HERE / name).read_text(encoding="utf-8"), flags=re.S)
+        # Words marked inside a sentence belong to it; any other tag ends one.
+        text = re.sub(r"</?(?!(?:a|b|em|strong|span|code|kbd|mark)\b)[^>]*>", "\n.\n", text)
+        told = [unescape(re.sub(r"<[^>]*>", "", text)), p.title, *p.meta.values(), *p.attribute_words]
+        bad += [f"{name}: “{m.group(0).strip()}” needs a comma before its last word, or a line in NOT_LISTS"
+                for words in told for m in SHORT_LIST.finditer(words) if " ".join(m.group(1).split()) not in NOT_LISTS]
+    bad += [f"script.js: “{m.group(0).strip()}” needs a comma before its last word, or a line in NOT_LISTS"
+            for words in re.findall(r"'((?:[^'\\\n]|\\.)*)'", re.sub(r"/\*.*?\*/", "", script, flags=re.S))
+            for m in SHORT_LIST.finditer(words) if m.group(1) not in NOT_LISTS]
+    return list(dict.fromkeys(bad))
 
 
 def no_test_code():
@@ -453,6 +502,7 @@ def main():
         ("The site loads only its own files", own_files_only(pages)),
         ("Every link leads somewhere", links_lead_somewhere(pages)),
         ("Nothing is kept but the look, and only on three apps' pages", keeps_nothing()),
+        ("Every list has its last comma", lists_have_last_comma(pages)),
         ("No test code is left in", no_test_code()),
         ("The two light colour blocks match", light_colours_match()),
         ("Every place is wired up", places_match(pages)),
