@@ -17,6 +17,7 @@ import sys
 import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent      # the whole site
 SITE = ROOT / "stonefold"                          # Stonefold's part of it
@@ -106,7 +107,18 @@ ALLOWED_SCRIPTS = set(GUIDE_SCRIPTS)
 # since 2026-11-22, became one plain key that changes one theme for the other, as p3rk5.com's "theme" key does. It is
 # the last key of the bar on every page a person reads, and the only button a page may hold.
 THEME_KEY = "theme-toggle"
-SUPPORT = "mailto:support@p3rk5.com"
+
+
+def mail_links(app):
+    """The only mail links an app's own pages may have. Every app shares one address, so each link fills in a subject that
+    says what the mail is and which app it is about (the owner, 2026-12-31: "it is important to know where the email came
+    from"), as Stonefold's own Write to Support, Suggest a Feature and Report a Problem do. Every sign in it is encoded: a
+    bare & would end the subject at "Stonefold: Budget"."""
+    kinds = ("Support", "Feature request", "Problem report", "Security")
+    return {f"mailto:support@p3rk5.com?subject={quote(f'{kind} – {app}', safe='')}" for kind in kinds}
+
+
+SUPPORT = mail_links("Stonefold: Budget & Planner")
 
 # Every link that leaves the site is listed here, so a new one is a decision.
 OUTSIDE_LINKS = {
@@ -417,8 +429,8 @@ def check_page(site, file):
 
     for href, attrs in page.links:
         if href.startswith("mailto:"):
-            if href != SUPPORT:
-                problems.append(f"{href}: the only address is {SUPPORT[7:]}")
+            if href not in SUPPORT:
+                problems.append(f"{href}: not support's address with a subject that names Stonefold (mail_links)")
         elif href.startswith("#"):
             if href[1:] not in page.ids:
                 problems.append(f"{href}: no such place on the page")
@@ -860,6 +872,12 @@ BAD = [
     ("a dead link", "body", '<a href="/nowhere/">x</a>'),
     ("an unlisted outside link", "body", '<a href="https://example.com/">x</a>'),
     ("another address", "body", '<a href="mailto:someone@example.com">x</a>'),
+    ("a mail that doesn't say which app", "body", '<a href="mailto:support@p3rk5.com">x</a>'),
+    ("a mail that names another app", "body", '<a href="mailto:support@p3rk5.com?subject=Support%20%E2%80%93%20Time%20to%20Sip">x</a>'),
+    ("a mail whose subject is cut at the name's &", "body",
+     '<a href="mailto:support@p3rk5.com?subject=Support%20%E2%80%93%20Stonefold%3A%20Budget%20&amp;%20Planner">x</a>'),
+    ("a mail with words written for the reader", "body",
+     '<a href="mailto:support@p3rk5.com?subject=Support%20%E2%80%93%20Stonefold%3A%20Budget%20%26%20Planner&amp;body=x">x</a>'),
     ("a skipped heading", "body", "<h3>x</h3>"),
     ("a second h1", "body", "<h1>x</h1>"),
     ("a comment", "body", "<!-- note -->"),

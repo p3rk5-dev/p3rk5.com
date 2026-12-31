@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# The one address their pages show.
-SUPPORT = "mailto:support@p3rk5.com"
+# Each app's name, as the subject of a mail from its pages says it (stonefold.mail_links).
+NAMES = {"books": "The Books I Keep", "sip": "Time to Sip"}
 FRAME, OWN = "pages/frame.css", {"books": "thebooksikeep/site.css", "sip": "timetosip/site.css", "": "pages/front.css"}
 # What neither app's pages may say. (A price or the App Store: not until the app is out, and then on the owner's word.)
 REFUSED = (r"[$€£]\s?\d", r"App Store", r"\bdownload\b", r"\bavailable now\b", r"TestFlight", r"In development",

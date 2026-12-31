@@ -53,7 +53,9 @@ OWN_LINES = re.compile(r'<title>.*?<link rel="canonical"[^>]*>', re.S)
 PICTURES = "pictures/"
 LOST = "404.html"
 OLD_SITES = r"(?:stonefoldapp|thebooksikeep|timetosip)\.com"   # they only lead here now
-MAIL = {"hello@p3rk5.com", "support@p3rk5.com"}
+# The front page's address, and support's with a subject that says which app the mail is about. Which app's page may have
+# which is each app's own check.
+MAIL = {"mailto:hello@p3rk5.com"}.union(stonefold.SUPPORT, *map(stonefold.mail_links, books_sip.NAMES.values()))
 # A comma, up to four words, then "and" or "or": how a list of three or more looks when its last comma is missing. These
 # look the same and are not such lists.
 SHORT_LIST = re.compile(r",\s+((?:(?!(?:and|or)\b)[^\s,.;:!?()]+\s+){1,4}(?:and|or))\s")
@@ -281,7 +283,7 @@ def links_lead_somewhere(pages):
                 if not (HERE / target).is_file() or part and part not in (pages[target].ids if target in pages else ()):
                     bad.append(f"{name} line {line}: {address} leads nowhere")
             elif address.startswith("mailto:"):
-                bad += [] if address.removeprefix("mailto:") in MAIL else [f"{name} line {line}: {address}"]
+                bad += [] if address in MAIL else [f"{name} line {line}: {address}"]
             elif not address.startswith("https://") or re.match(rf"https://(?:www\.)?(?:{OLD_SITES}|p3rk5\.com)", address):
                 bad.append(f"{name} line {line}: {address}")
     return bad
@@ -441,7 +443,7 @@ def books_and_sip_right(pages):
         bad += books_sip.words_allowed(word, said)
         for name in app.pages:
             p = pages[f"{app.folder}/{name}/index.html"]
-            bad += [f"{app.folder}/{name}/ line {line}: {address}" for line, address in p.links if address.startswith("mailto:") and address != books_sip.SUPPORT]
+            bad += [f"{app.folder}/{name}/ line {line}: {address}" for line, address in p.links if address.startswith("mailto:") and address not in stonefold.mail_links(books_sip.NAMES[word])]
         links = [address for _, address in pages[f"{app.folder}/index.html"].links]
         bad += [f"{app.folder}/ has no link to its {name} page" for name in app.pages if f"/{app.folder}/{name}/" not in links]
     return bad
