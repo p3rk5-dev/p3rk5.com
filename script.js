@@ -1783,6 +1783,7 @@
     ['otto', 'Mac window layouts'],
     ['books', 'The Books I Keep, your own book catalog'],
     ['sip', 'Time to Sip, water reminders'],
+    ['house', 'See It Built First, your house on your land'],
     ['contact', 'what p3rk5 is, and how to write'],
     ['privacy', 'what this site keeps'],
   ];
@@ -1795,6 +1796,7 @@
     ['stonefold mail', 'mail'],
     ['the books i keep', 'books'],
     ['time to sip', 'sip'],
+    ['see it built first', 'house'],
     ['code', 'otto'],
     ['git', 'otto'],
     ['about', 'contact'],
@@ -1962,7 +1964,7 @@
         say('visitor');
         say('knows');
       },
-      projects() { ['stonefold', 'mail', 'otto', 'books', 'sip'].forEach(print); shown = 'projects'; },
+      projects() { ['stonefold', 'mail', 'otto', 'books', 'sip', 'house'].forEach(print); shown = 'projects'; },
       open(...words) {
         const said = tidy(words.join(' ')), wanted = placeCalled(said);
         if (wanted) print(wanted);

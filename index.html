@@ -150,6 +150,18 @@
         <!-- The shapes and colours are the app's own: WaterReminder/AppIcon.icon in its repo. -->
         <use href="#drops" fill="url(#icon-ink)"/>
       </symbol>
+      <symbol id="icon-house" viewBox="0 0 1024 1024">
+        <rect width="1024" height="1024" rx="232" fill="url(#icon-tile)"/>
+        <rect class="icon-rim" x="6" y="6" width="1012" height="1012" rx="226" fill="none" stroke-width="12"/>
+        <!-- The shapes and colours are the app's own: docs/icon/mark.svg in its repo. -->
+        <g fill="none" stroke="url(#icon-ink)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M420.8 301.7L351.7 356.1"/>
+          <path d="M260.5 427.9L226 455L226 499.1"/>
+          <path d="M226 615.1L226 703.1"/>
+          <path d="M308.1 785L396.1 785"/>
+          <path d="M512 230L798 455V785H512"/>
+        </g>
+      </symbol>
     </defs>
   </svg>
 
@@ -197,6 +209,11 @@
           <div class="row app--sip">
             <a class="row-logo" href="/timetosip/" data-cmd="sip" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 1024 1024" aria-hidden="true"><use href="#icon-sip"/></svg></a>
             <a class="row-name" href="/timetosip/" data-cmd="sip">Time to Sip</a><span class="dim">water reminders</span>
+          </div>
+          <!-- No address of its own yet, as /seeitbuiltfirst/ is kept for the app itself, which runs in a browser. -->
+          <div class="row app--house">
+            <a class="row-logo" href="/#house" data-cmd="house" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 1024 1024" aria-hidden="true"><use href="#icon-house"/></svg></a>
+            <a class="row-name" href="/#house" data-cmd="house">See It Built First</a><span class="dim">your house on your land</span>
           </div>
           <!-- These two share a line on a phone, so the prompt stays in sight on a small one. -->
           <div class="pair">
@@ -362,6 +379,19 @@
 <span class="set set-phone"><a href="#picture-sip-iphone-today" aria-label="Today, on an iPhone">today</a><a href="#picture-sip-iphone-reminder" aria-label="Reminder, on an iPhone">reminder</a><a href="#picture-sip-iphone-history" aria-label="History, on an iPhone">history</a><a href="#picture-sip-iphone-schedule" aria-label="Schedule, on an iPhone">schedule</a></span>
 </nav>
 </figure>
+        </div>
+      </section>
+
+      <section class="entry place" id="house" data-place>
+        <p class="cmdline"><svg class="logo logo--sm" viewBox="8 -146.32 541.6 192.63" aria-hidden="true"><use href="#logo-name"/></svg> house</p>
+        <div class="app app--house">
+          <svg class="app-icon app-logo" viewBox="0 0 1024 1024" role="img" aria-label="See It Built First's icon: the outline of a house, its left half in dashes and its right half solid, shading from blue to green"><use href="#icon-house"/></svg>
+          <h2 class="app-head">See It Built First <span class="status"><i aria-hidden="true"></i>In development</span></h2>
+          <p class="lead">See your own house on your land before any money goes into the ground.</p>
+          <p class="body">Start from an address, put a house on the real ground there, change it until it’s yours, and walk through it.</p>
+          <dl class="facts">
+            <div><dt>runs on</dt><dd>Web browser</dd></div>
+          </dl>
         </div>
       </section>
 

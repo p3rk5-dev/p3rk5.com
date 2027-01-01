@@ -16,6 +16,7 @@
   --otto: #4ee1c1;
   --books: #f0a35e;
   --sip: #5cc8f0;
+  --house: #a8d672;
   --accent-ink: #07101f;
   --err: #ff9086;
   --chip: rgba(255, 255, 255, .045);
@@ -66,6 +67,7 @@
     --otto: #087261;
     --books: #9a520c;
     --sip: #096c8f;
+    --house: #476e19;
     --accent-ink: #ffffff;
     --err: #b93a2c;
     --chip: rgba(12, 22, 44, .04);
@@ -104,6 +106,7 @@
   --otto: #087261;
   --books: #9a520c;
   --sip: #096c8f;
+  --house: #476e19;
   --accent-ink: #ffffff;
   --err: #b93a2c;
   --chip: rgba(12, 22, 44, .04);
@@ -443,6 +446,7 @@ html.js #shelf { display: none; }
 .row a[data-cmd="otto"], .app--otto { --hue: var(--otto); }
 .row a[data-cmd="books"], .app--books { --hue: var(--books); }
 .row a[data-cmd="sip"], .app--sip { --hue: var(--sip); }
+.row a[data-cmd="house"], .app--house { --hue: var(--house); }
 .app a { color: var(--hue); }
 .hint { margin-top: 12px; color: var(--muted); font-size: 13.5px; }
 
