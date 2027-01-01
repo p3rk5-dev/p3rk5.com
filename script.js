@@ -48,7 +48,7 @@
      changes the address in place, with no page load, and with it all that the browser tells of a page:
      its title, its canonical link (the one a phone shares) and its icon.
      For each app: its folder, its title there, and whether it has icons of its own in that folder. */
-  const FRONT = 'p3rk5 · projects';
+  const FRONT = 'p3rk5';
   const APPS = new Map([
     ['stonefold', ['/stonefold/', 'Stonefold: Your budget, planner, calendar, reminders, and notes organized and private, all in one place, on iPhone, iPad, and Mac', true]],
     ['mail', ['/stonefoldmail/', 'Stonefold: Mail, one calm inbox', false]],
